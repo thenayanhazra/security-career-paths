@@ -19,7 +19,7 @@ Every project should answer three questions in its first paragraph: **what probl
 
 ## Sample interview questions by family
 
-You will rarely be asked to recite definitions from memory. Expect open-ended scenarios where the interviewer wants to see how you structure a problem, what questions you ask, and where you stop to verify assumptions.
+You will rarely be asked to recite definitions from memory. Expect open-ended scenarios where the interviewer wants to see how you structure a problem, what questions you ask, and where you stop to verify assumptions. For full model answers, a two-week preparation plan and common points of failure across every stage, see [Interview preparation](interview-preparation.md).
 
 ### Defend (SOC, detection engineering, vulnerability management, DFIR, CTI)
 

@@ -19,6 +19,7 @@ It is written for two readers: people trying to get in, and people already in wh
 |---|---|
 | New to the field, or still deciding | [How to choose a path](guides/choosing-a-path.md), then [Foundations](guides/foundations.md) |
 | Ready to apply for your first role | [Getting your first role](guides/first-role.md) and [Interviews and portfolios](guides/interviews-and-portfolios.md) |
+| Preparing for security interviews | [Interview preparation](guides/interview-preparation.md) — prep plan, 28 Q&As with model answers, and common points of failure |
 | Comparing employer types or regional markets | [Where security teams sit](guides/employers-and-markets.md) |
 | Already working in security and want to change direction | The path you are considering, then [Moving between paths](guides/moving-between-paths.md) |
 | Moving from mid-level to Staff+, principal or leadership | [Advancing past mid-level](guides/senior-progression.md) |
@@ -84,6 +85,15 @@ The AI security paths draw on the others: AI security engineering builds on appl
 | AI security | [AI red teaming](paths/ai-red-teaming.md) | Find ways models and agents can be misused | Usually from offensive security or ML |
 | AI security | [AI governance and assurance](paths/ai-governance-assurance.md) | Make AI use accountable, compliant and auditable | Often from GRC, privacy or audit |
 | Leadership | [Security leadership](paths/security-leadership.md) | Lead teams, programmes and, eventually, the function | After substantial experience in any path |
+
+## Interview preparation
+
+Once you have picked a path and built hands-on evidence, use the dedicated interview preparation guide to drill how security hiring loops actually evaluate candidates:
+
+- **[How security interviews work & what to cover](guides/interview-preparation.md#how-security-interviews-actually-work):** interview stages, universal fundamentals, path-specific study checklists, STAR-T story templates and a two-week prep plan.
+- **[28 typical questions with strong answers](guides/interview-preparation.md#typical-interview-questions-and-strong-answers):** structured answers across universal fundamentals, Defend, Attack & assess, Build, Govern, AI security, Leadership and behavioural rounds—each showing what is being tested, what a strong answer covers and where candidates stumble.
+- **[Points of failure](guides/interview-preparation.md#points-of-failure-why-strong-candidates-get-rejected):** why capable candidates get rejected—from tool-soup CVs and bluffing to AI-era take-home traps and level mismatches.
+- **[Portfolios & take-home exercises](guides/interviews-and-portfolios.md):** what makes a public project stand out and practical questions to ask interviewers.
 
 ## How these paths are defined
 

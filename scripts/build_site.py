@@ -469,6 +469,114 @@ def parse_glossary_terms(glossary_text: str) -> list[dict[str, str]]:
     return terms
 
 
+def parse_interviews_data(interview_text: str) -> dict:
+    """Parse structured Q&As, stages and failure points from guides/interview-preparation.md."""
+    rel = Path("guides/interview-preparation.md")
+    sections = dict(validator.split_sections(interview_text))
+
+    # 1. Interview stages table
+    stages: list[dict[str, str]] = []
+    stages_body = sections.get("How security interviews actually work", "")
+    for line in stages_body.splitlines():
+        if not line.strip().startswith("|") or line.strip().startswith("| Stage") or line.strip().startswith("|---"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) >= 4:
+            stages.append(
+                {
+                    "stage": strip_md_inline(cells[0]),
+                    "length": strip_md_inline(cells[1]),
+                    "tests": strip_md_inline(cells[2]),
+                    "how_to_pass": strip_md_inline(cells[3]),
+                }
+            )
+
+    # 2. Questions & model answers
+    qa_body = sections.get("Typical interview questions and strong answers", "")
+    questions: list[dict] = []
+    categories_order: list[str] = []
+    current_cat = ""
+    current_q: dict | None = None
+
+    def _flush() -> None:
+        nonlocal current_q
+        if current_q:
+            questions.append(current_q)
+            current_q = None
+
+    for raw_line in qa_body.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        m_h3 = re.match(r"^###\s+(.+)$", line)
+        if m_h3:
+            _flush()
+            current_cat = strip_md_inline(m_h3.group(1))
+            if current_cat not in categories_order:
+                categories_order.append(current_cat)
+            continue
+        m_h4 = re.match(r"^####\s+(.+)$", line)
+        if m_h4:
+            _flush()
+            q_text = strip_md_inline(m_h4.group(1))
+            q_slug = validator.github_slug(m_h4.group(1))
+            current_q = {
+                "id": q_slug,
+                "category": current_cat,
+                "category_slug": validator.github_slug(current_cat),
+                "question": q_text,
+                "testing": "",
+                "answer": "",
+                "answer_html": "",
+                "failures": "",
+                "failures_html": "",
+                "guide_url": f"guides/interview-preparation.html#{q_slug}",
+            }
+            continue
+        if current_q is not None:
+            if line.startswith("**What they are testing:**"):
+                val = line.split("**What they are testing:**", 1)[1].strip()
+                current_q["testing"] = strip_md_inline(val)
+            elif line.startswith("**Strong answer:**"):
+                val = line.split("**Strong answer:**", 1)[1].strip()
+                current_q["answer"] = strip_md_inline(val)
+                current_q["answer_html"] = render_inline(val, rel)
+            elif line.startswith("**Common failure points:**"):
+                val = line.split("**Common failure points:**", 1)[1].strip()
+                current_q["failures"] = strip_md_inline(val)
+                current_q["failures_html"] = render_inline(val, rel)
+
+    _flush()
+
+    # 3. Points of failure groups
+    failure_groups: list[dict] = []
+    pf_body = sections.get("Points of failure: why strong candidates get rejected", "")
+    cur_fg: dict | None = None
+    for raw_line in pf_body.splitlines():
+        line = raw_line.strip()
+        m_h3 = re.match(r"^###\s+(.+)$", line)
+        if m_h3:
+            cur_fg = {"title": strip_md_inline(m_h3.group(1)), "items": []}
+            failure_groups.append(cur_fg)
+        elif cur_fg is not None and line.startswith("- "):
+            cur_fg["items"].append(strip_md_inline(line[2:].strip()))
+
+    cat_counts: dict[str, int] = {}
+    for q in questions:
+        cat_counts[q["category"]] = cat_counts.get(q["category"], 0) + 1
+    categories = [
+        {"name": name, "slug": validator.github_slug(name), "count": cat_counts.get(name, 0)}
+        for name in categories_order
+    ]
+
+    return {
+        "stages": stages,
+        "categories": categories,
+        "questions": questions,
+        "failure_groups": failure_groups,
+    }
+
+
 def render_shell(
     *,
     title: str,
@@ -486,6 +594,7 @@ def render_shell(
         ("finder", "Path Finder", f"{site_root}finder.html"),
         ("certifications", "Certifications", f"{site_root}certifications.html"),
         ("map", "Transition Map", f"{site_root}map.html"),
+        ("interviews", "Interview Prep", f"{site_root}interviews.html"),
         ("glossary", "Glossary", f"{site_root}guides/glossary.html"),
     ]
     nav_html = "".join(
@@ -511,6 +620,7 @@ def render_shell(
             f'<li><a href="{site_root}guides/choosing-a-path.html">How to choose a path</a></li>'
             f'<li><a href="{site_root}guides/foundations.html">Foundations</a></li>'
             f'<li><a href="{site_root}guides/first-role.html">Getting your first role</a></li>'
+            f'<li><a href="{site_root}guides/interview-preparation.html">Interview preparation</a></li>'
             f'<li><a href="{site_root}guides/practice.html">Practice labs and platforms</a></li>'
             "</ul></div></nav>"
         )
@@ -594,6 +704,7 @@ def render_shell(
         <a href="{site_root}finder.html">Path Finder</a>
         <a href="{site_root}certifications.html">Certifications</a>
         <a href="{site_root}map.html">Transition Map</a>
+        <a href="{site_root}interviews.html">Interview Prep</a>
         <a href="{site_root}data/paths.json">JSON Data</a>
         <a href="{REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="{REPO_URL}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contribute</a>
@@ -635,6 +746,7 @@ def build_sidebar_html(
         f'<li><a href="{site_root}finder.html">Path Finder</a></li>'
         f'<li><a href="{site_root}certifications.html">Certifications Explorer</a></li>'
         f'<li><a href="{site_root}map.html">Career Transition Map</a></li>'
+        f'<li><a href="{site_root}interviews.html">Interview Prep</a></li>'
         "</ul></div>"
     )
 
@@ -697,6 +809,7 @@ def build_site(out_dir: Path) -> None:
     certs_text = (ROOT / "guides" / "certifications.md").read_text(encoding="utf-8")
     moving_text = (ROOT / "guides" / "moving-between-paths.md").read_text(encoding="utf-8")
     glossary_text = (ROOT / "guides" / "glossary.md").read_text(encoding="utf-8")
+    interviews_text = (ROOT / "guides" / "interview-preparation.md").read_text(encoding="utf-8")
 
     readme_paths = parse_readme_paths(readme_text)
     work_styles, work_style_options, coding_map = parse_choosing_facets(choose_text)
@@ -789,6 +902,7 @@ def build_site(out_dir: Path) -> None:
         ("choosing-a-path", "Four questions and common misconceptions to pick a direction."),
         ("foundations", "Networking, Linux, Windows, scripting, cloud and home-lab basics."),
         ("first-role", "Side-door roles, CVs, communities and landing your first security job."),
+        ("interview-preparation", "Interview stages, prep checklist, 28 Q&As with model answers and common points of failure."),
         ("interviews-and-portfolios", "What strong portfolios look like and sample interview questions by family."),
         ("employers-and-markets", "MSSPs, consultancies, in-house teams, vendors and regional hiring."),
         ("moving-between-paths", "Common lateral moves, what carries over and what to add."),
@@ -842,6 +956,20 @@ def build_site(out_dir: Path) -> None:
 
     certs_data = parse_certifications_data(certs_text, paths_by_slug)
     transitions_data = parse_transitions_data(moving_text)
+    interviews_data = parse_interviews_data(interviews_text)
+
+    # Add individual Interview Prep Q&As to search index with direct anchors
+    for q in interviews_data["questions"]:
+        search_index.append(
+            {
+                "title": q["question"],
+                "kind": f"Interview Q&A · {q['category']}",
+                "url": q["guide_url"],
+                "summary": q["testing"],
+                "meta": f"interview question {q['category']} failure",
+                "body": f"{q['testing']} {q['answer']} {q['failures']}",
+            }
+        )
 
     # Write machine-readable JSON datasets
     (out_dir / "data" / "paths.json").write_text(
@@ -855,6 +983,9 @@ def build_site(out_dir: Path) -> None:
     )
     (out_dir / "data" / "transitions.json").write_text(
         json.dumps(transitions_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (out_dir / "data" / "interviews.json").write_text(
+        json.dumps(interviews_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     (out_dir / "data" / "search-index.json").write_text(
         json.dumps(search_index, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -952,6 +1083,11 @@ def build_site(out_dir: Path) -> None:
                 '<p style="margin:0 0 18px;"><a class="btn btn-secondary" href="../map.html">'
                 "Explore the interactive Career Transition Map →</a></p>"
             )
+        elif g["slug"] == "interview-preparation":
+            tool_banner = (
+                '<p style="margin:0 0 18px;"><a class="btn btn-secondary" href="../interviews.html">'
+                "Open the interactive Interview Prep Question Bank →</a></p>"
+            )
 
         prev_g = guides_data[idx - 1] if idx > 0 else None
         next_g = guides_data[idx + 1] if idx + 1 < len(guides_data) else None
@@ -1028,7 +1164,7 @@ def build_site(out_dir: Path) -> None:
     home_body = f"""
     <div class="page-shell">
       <section class="hero">
-        <p class="hero-eyebrow">Open reference · Updated November 2026</p>
+        <p class="hero-eyebrow">Open reference · Updated December 2026</p>
         <h1>A clear map of careers in security and AI security.</h1>
         <p class="hero-lead">
           Security is not one job. A detection engineer, a penetration tester, a privacy specialist and an AI red-teamer share a field and little else. Compare all {len(paths_data)} paths side by side—what the work involves, honest trade-offs, how people get in, and where to learn, mostly for free.
@@ -1036,13 +1172,13 @@ def build_site(out_dir: Path) -> None:
         <div class="hero-actions">
           <a class="btn btn-primary" href="finder.html">Find your path →</a>
           <a class="btn btn-secondary" href="#the-paths">Browse all {len(paths_data)} paths</a>
-          <a class="btn btn-secondary" href="guides/foundations.html">Start with Foundations</a>
+          <a class="btn btn-secondary" href="interviews.html">Interview Prep</a>
         </div>
         <div class="stats-strip">
           <div class="stat-item"><span class="stat-num">{len(paths_data)}</span><span class="stat-label">Career paths across 6 families</span></div>
           <div class="stat-item"><span class="stat-num">{len(guides_data)}</span><span class="stat-label">Cross-cutting career guides</span></div>
           <div class="stat-item"><span class="stat-num">{len(certs_data["entries"])}</span><span class="stat-label">Mapped certifications</span></div>
-          <div class="stat-item"><span class="stat-num">NICE &amp; ECSF</span><span class="stat-label">Cross-checked to public frameworks</span></div>
+          <div class="stat-item"><span class="stat-num">{len(interviews_data["questions"])}</span><span class="stat-label">Interview Q&amp;As with answers</span></div>
         </div>
       </section>
 
@@ -1050,7 +1186,7 @@ def build_site(out_dir: Path) -> None:
         <div class="section-header">
           <div>
             <h2>Interactive tools</h2>
-            <p>Narrow your choices, filter certifications and trace sideways moves between paths.</p>
+            <p>Narrow your choices, filter certifications, trace sideways moves and drill interview questions.</p>
           </div>
         </div>
         <div class="tools-grid">
@@ -1077,6 +1213,14 @@ def build_site(out_dir: Path) -> None:
               <p>Click any path to highlight neighbouring roles and see what carries over and what to add when switching directions.</p>
             </div>
             <span class="tool-cta">Open Transition Map →</span>
+          </a>
+          <a class="tool-card" href="interviews.html">
+            <div>
+              <div class="tool-kicker">Practice bank</div>
+              <h3>Interview Prep</h3>
+              <p>Filter {len(interviews_data["questions"])} real-world interview questions by domain, test yourself before revealing model answers, and review failure points.</p>
+            </div>
+            <span class="tool-cta">Drill interview Q&amp;As →</span>
           </a>
         </div>
       </section>
@@ -1294,7 +1438,59 @@ def build_site(out_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    # 9. Render branded 404.html for GitHub Pages
+    # 9. Render Interactive Interview Prep Question Bank (interviews.html)
+    interviews_body = f"""
+    <div class="page-shell">
+      <div class="tool-header">
+        <p class="hero-eyebrow">Interactive interview practice</p>
+        <h1>Interview Preparation</h1>
+        <p>Drill {len(interviews_data["questions"])} real-world security interview questions across fundamentals, every path family and behavioural rounds. Talk through your answer aloud first, then reveal the model answer and common failure points.</p>
+        <div class="hero-actions" style="margin-top:16px;">
+          <a class="btn btn-secondary" href="guides/interview-preparation.html#how-security-interviews-actually-work">Interview stages &amp; 2-week plan</a>
+          <a class="btn btn-secondary" href="guides/interview-preparation.html#points-of-failure-why-strong-candidates-get-rejected">All points of failure</a>
+          <a class="btn btn-secondary" href="guides/interviews-and-portfolios.html">Portfolios &amp; take-homes</a>
+        </div>
+      </div>
+
+      <div id="interview-prep-app">
+        <div class="filter-bar">
+          <input id="qa-search" class="text-input" type="search" placeholder="Filter by topic, keyword, vulnerability or role (e.g. SSRF, PowerShell, IAM, DPIA, board)…" aria-label="Search interview questions">
+          <select id="qa-category" class="select-input" aria-label="Filter by category">
+            <option value="all">All categories</option>
+          </select>
+          <button id="qa-toggle-all" type="button" class="btn btn-secondary">Reveal all answers</button>
+        </div>
+
+        <div id="qa-pills" class="qa-pills" role="group" aria-label="Quick category filter"></div>
+        <div id="qa-count" class="filter-count"></div>
+        <div id="qa-list" class="qa-list" aria-live="polite"></div>
+
+        <section class="section-block" style="margin-top:40px;">
+          <div class="section-header">
+            <div>
+              <h2>Common points of failure</h2>
+              <p>Why capable candidates still get rejected across every stage of the loop. <a href="guides/interview-preparation.html#points-of-failure-why-strong-candidates-get-rejected">Read full breakdown →</a></p>
+            </div>
+          </div>
+          <div id="qa-failures-grid" class="qa-failures-grid"></div>
+        </section>
+      </div>
+    </div>
+    """
+    (out_dir / "interviews.html").write_text(
+        render_shell(
+            title="Interview Preparation",
+            description="Interactive cybersecurity interview question bank with model answers, preparation plan and common points of failure across all career paths.",
+            site_root="./",
+            active_nav="interviews",
+            body_html=interviews_body,
+            canonical_path="interviews.html",
+            include_tools_js=True,
+        ),
+        encoding="utf-8",
+    )
+
+    # 10. Render branded 404.html for GitHub Pages
     not_found_body = """
     <div class="page-shell">
       <div class="not-found-box">
@@ -1323,12 +1519,13 @@ def build_site(out_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    # 10. Generate sitemap.xml and robots.txt for search engines
+    # 11. Generate sitemap.xml and robots.txt for search engines
     sitemap_paths = [
         "",
         "finder.html",
         "certifications.html",
         "map.html",
+        "interviews.html",
         *(p["url"] for p in paths_data),
         *(g["url"] for g in guides_data),
     ]
@@ -1353,11 +1550,11 @@ def check_built_site(out_dir: Path) -> list[str]:
     """Verify generated HTML links, anchors, SEO files, and structured JSON completeness."""
     errors: list[str] = []
 
-    for req_file in ("404.html", "sitemap.xml", "robots.txt", "assets/favicon.svg", "assets/og-card.jpg"):
+    for req_file in ("404.html", "sitemap.xml", "robots.txt", "interviews.html", "assets/favicon.svg", "assets/og-card.jpg"):
         if not (out_dir / req_file).exists():
             errors.append(f"Missing required site asset/file: {req_file}")
 
-    for json_name in ("paths.json", "guides.json", "certifications.json", "transitions.json", "search-index.json"):
+    for json_name in ("paths.json", "guides.json", "certifications.json", "transitions.json", "interviews.json", "search-index.json"):
         jp = out_dir / "data" / json_name
         if not jp.exists():
             errors.append(f"Missing generated data file: {jp}")
@@ -1365,6 +1562,23 @@ def check_built_site(out_dir: Path) -> list[str]:
         parsed = json.loads(jp.read_text(encoding="utf-8"))
         if not parsed:
             errors.append(f"Empty JSON dataset: {jp}")
+
+    # Verify interviews.json completeness
+    interviews_json = out_dir / "data" / "interviews.json"
+    if interviews_json.exists():
+        idata = json.loads(interviews_json.read_text(encoding="utf-8"))
+        qs = idata.get("questions", [])
+        if len(qs) < 20:
+            errors.append(f"data/interviews.json: expected at least 20 questions, found {len(qs)}")
+        for q in qs:
+            qid = q.get("id", "<unknown>")
+            for field in ("question", "testing", "answer", "failures"):
+                if not q.get(field):
+                    errors.append(f"data/interviews.json: question '{qid}' missing '{field}'")
+        if not idata.get("stages"):
+            errors.append("data/interviews.json: missing interview stages")
+        if not idata.get("failure_groups"):
+            errors.append("data/interviews.json: missing failure_groups")
 
     # Verify structured metadata completeness so new paths cannot silently break interactive tools
     paths_json = out_dir / "data" / "paths.json"
@@ -1419,9 +1633,8 @@ def check_built_site(out_dir: Path) -> list[str]:
                 if anchor not in ids:
                     errors.append(f"{hf.relative_to(out_dir)}: missing anchor '#{anchor}' in '{href}'")
 
-    # Verify glossary search-index anchors resolve inside dist/guides/glossary.html
+    # Verify all search-index URLs and anchors resolve inside built HTML files
     search_json = out_dir / "data" / "search-index.json"
-    glossary_ids = id_cache.get((out_dir / "guides" / "glossary.html").resolve(), set())
     if search_json.exists():
         for item in json.loads(search_json.read_text(encoding="utf-8")):
             url = item.get("url", "")
@@ -1429,8 +1642,10 @@ def check_built_site(out_dir: Path) -> list[str]:
             target = (out_dir / path_part).resolve()
             if not target.exists():
                 errors.append(f"data/search-index.json: broken url '{url}'")
-            elif anchor and path_part == "guides/glossary.html" and anchor not in glossary_ids:
-                errors.append(f"data/search-index.json: missing glossary anchor '#{anchor}'")
+            elif anchor and target.suffix == ".html":
+                ids = id_cache.get(target, set())
+                if anchor not in ids:
+                    errors.append(f"data/search-index.json: missing anchor '#{anchor}' in '{url}'")
 
     return errors
 

@@ -578,4 +578,231 @@
       selectPath(initialSlug, false);
     });
   }
+
+  /* =========================================================================
+     4. INTERACTIVE INTERVIEW PREP (interviews.html)
+     ========================================================================= */
+  const qaRoot = document.getElementById("interview-prep-app");
+  if (qaRoot) {
+    const searchEl = document.getElementById("qa-search");
+    const catSelectEl = document.getElementById("qa-category");
+    const pillsEl = document.getElementById("qa-pills");
+    const countEl = document.getElementById("qa-count");
+    const listEl = document.getElementById("qa-list");
+    const toggleAllBtn = document.getElementById("qa-toggle-all");
+    const failuresGridEl = document.getElementById("qa-failures-grid");
+
+    let allExpanded = false;
+
+    function catBadgeClass(cat) {
+      const c = (cat || "").toLowerCase();
+      if (c.includes("defend")) return "fam-defend";
+      if (c.includes("attack")) return "fam-attack";
+      if (c.includes("build")) return "fam-build";
+      if (c.includes("govern")) return "fam-govern";
+      if (c.includes("ai")) return "fam-ai";
+      if (c.includes("leadership")) return "fam-leadership";
+      return "fam-neutral";
+    }
+
+    fetch(SITE_ROOT + "data/interviews.json")
+      .then((r) => r.json())
+      .then((data) => {
+        const questions = data.questions || [];
+        const categories = data.categories || [];
+        const failureGroups = data.failure_groups || [];
+
+        // Populate category dropdown and quick pills
+        categories.forEach(function (c) {
+          const opt = document.createElement("option");
+          opt.value = c.slug;
+          opt.textContent = c.name + " (" + c.count + ")";
+          catSelectEl.appendChild(opt);
+        });
+
+        function renderPills(activeSlug) {
+          const items = [{ slug: "all", name: "All", count: questions.length }].concat(categories);
+          pillsEl.innerHTML = items
+            .map(function (c) {
+              const active = c.slug === activeSlug;
+              return (
+                '<button type="button" class="qa-pill' +
+                (active ? " is-active" : "") +
+                '" data-cat="' +
+                esc(c.slug) +
+                '" aria-pressed="' +
+                (active ? "true" : "false") +
+                '">' +
+                esc(c.name) +
+                ' <span class="qa-pill-count">' +
+                c.count +
+                "</span></button>"
+              );
+            })
+            .join("");
+          pillsEl.querySelectorAll(".qa-pill").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              catSelectEl.value = btn.getAttribute("data-cat");
+              render(true);
+            });
+          });
+        }
+
+        // Render failure groups once
+        if (failuresGridEl) {
+          failuresGridEl.innerHTML = failureGroups
+            .map(function (fg) {
+              return (
+                '<div class="qa-failure-group">' +
+                "<h3>" +
+                esc(fg.title) +
+                "</h3><ul>" +
+                (fg.items || [])
+                  .map(function (item) {
+                    const sep = item.indexOf(":");
+                    if (sep > 0 && sep < 60) {
+                      return (
+                        "<li><strong>" +
+                        esc(item.slice(0, sep + 1)) +
+                        "</strong>" +
+                        esc(item.slice(sep + 1)) +
+                        "</li>"
+                      );
+                    }
+                    return "<li>" + esc(item) + "</li>";
+                  })
+                  .join("") +
+                "</ul></div>"
+              );
+            })
+            .join("");
+        }
+
+        // Restore URL query params
+        const initParams = new URLSearchParams(window.location.search);
+        if (initParams.get("q")) searchEl.value = initParams.get("q");
+        if (initParams.get("category")) {
+          const wanted = initParams.get("category");
+          if (Array.from(catSelectEl.options).some((o) => o.value === wanted)) {
+            catSelectEl.value = wanted;
+          }
+        }
+
+        function syncToggleLabel() {
+          const cards = Array.from(listEl.querySelectorAll("details.qa-card"));
+          cards.forEach(function (d) {
+            const chev = d.querySelector(".qa-chevron");
+            if (chev) chev.textContent = d.open ? "Hide answer ▴" : "Reveal answer ▾";
+          });
+          const openCount = cards.filter((d) => d.open).length;
+          allExpanded = cards.length > 0 && openCount === cards.length;
+          toggleAllBtn.textContent = allExpanded ? "Collapse all answers" : "Reveal all answers";
+        }
+
+        function render(syncUrl) {
+          const qText = (searchEl.value || "").trim().toLowerCase();
+          const catSlug = catSelectEl.value || "all";
+
+          if (syncUrl) {
+            updateQueryParams({ q: qText, category: catSlug });
+          }
+
+          renderPills(catSlug);
+
+          const filtered = questions.filter(function (item) {
+            if (catSlug !== "all" && item.category_slug !== catSlug) return false;
+            if (!qText) return true;
+            const hay = (
+              item.question +
+              " " +
+              item.category +
+              " " +
+              item.testing +
+              " " +
+              item.answer +
+              " " +
+              item.failures
+            ).toLowerCase();
+            return hay.includes(qText);
+          });
+
+          countEl.textContent =
+            "Showing " + filtered.length + " of " + questions.length + " interview questions";
+
+          if (!filtered.length) {
+            listEl.innerHTML =
+              '<div class="result-card"><p style="margin:0;color:var(--ink-muted);">No interview questions match those filters. Try clearing your search or switching category.</p></div>';
+            syncToggleLabel();
+            return;
+          }
+
+          listEl.innerHTML = filtered
+            .map(function (item) {
+              return (
+                '<details class="qa-card"' +
+                (allExpanded ? " open" : "") +
+                ">" +
+                '<summary class="qa-summary">' +
+                '<div class="qa-summary-top">' +
+                '<span class="badge ' +
+                catBadgeClass(item.category) +
+                '">' +
+                esc(item.category) +
+                "</span>" +
+                '<span class="qa-chevron" aria-hidden="true">Reveal answer ▾</span>' +
+                "</div>" +
+                '<h3 class="qa-question">' +
+                esc(item.question) +
+                "</h3>" +
+                '<p class="qa-testing"><strong>What they are testing:</strong> ' +
+                esc(item.testing) +
+                "</p>" +
+                "</summary>" +
+                '<div class="qa-body">' +
+                '<div class="qa-answer">' +
+                '<div class="qa-block-label">Strong answer</div>' +
+                "<p>" +
+                item.answer_html +
+                "</p>" +
+                "</div>" +
+                '<div class="qa-failures">' +
+                '<div class="qa-block-label">Common failure points</div>' +
+                "<p>" +
+                item.failures_html +
+                "</p>" +
+                "</div>" +
+                '<div class="qa-card-foot">' +
+                '<a href="' +
+                esc(SITE_ROOT + item.guide_url) +
+                '">Open in full Interview Preparation guide →</a>' +
+                "</div>" +
+                "</div>" +
+                "</details>"
+              );
+            })
+            .join("");
+
+          listEl.querySelectorAll("details.qa-card").forEach(function (d) {
+            d.addEventListener("toggle", syncToggleLabel);
+          });
+          syncToggleLabel();
+        }
+
+        searchEl.addEventListener("input", function () {
+          render(true);
+        });
+        catSelectEl.addEventListener("change", function () {
+          render(true);
+        });
+        toggleAllBtn.addEventListener("click", function () {
+          const next = !allExpanded;
+          listEl.querySelectorAll("details.qa-card").forEach(function (d) {
+            d.open = next;
+          });
+          syncToggleLabel();
+        });
+
+        render(false);
+      });
+  }
 })();
