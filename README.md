@@ -50,6 +50,7 @@ flowchart LR
   B --> SE["Security engineering and architecture"]
   B --> IAM["Identity and access management"]
   B --> OT["OT and industrial security"]
+  B --> IOT["Hardware, IoT and embedded security"]
   G --> GRC["Governance, risk and compliance"]
   G --> SAC["Security awareness, culture and human risk management"]
   G --> PR["Privacy"]
@@ -75,6 +76,7 @@ The AI security paths draw on the others: AI security engineering builds on appl
 | Build | [Security engineering and architecture](paths/security-engineering-architecture.md) | Design and run the controls everything else depends on | Mid-career |
 | Build | [Identity and access management](paths/identity-access-management.md) | Decide who and what can access what, and prove it | Beginner-friendly via IT administration |
 | Build | [OT and industrial security](paths/ot-industrial-security.md) | Protect systems that move physical things | Often from engineering or operations |
+| Build | [Hardware, IoT and embedded security](paths/hardware-iot-security.md) | Secure connected devices, firmware, chips and wireless interfaces | Often from embedded or electrical engineering |
 | Govern | [Governance, risk and compliance](paths/governance-risk-compliance.md) | Turn standards and risk into decisions and evidence | Beginner-friendly; strong route for career changers |
 | Govern | [Security awareness, culture and human risk management](paths/security-awareness-culture.md) | Help people make safer decisions through practical, role-specific security learning | Often from learning design, communications, IT or security |
 | Govern | [Privacy](paths/privacy.md) | Make sure personal data is handled lawfully and fairly | Often from legal, compliance or GRC |

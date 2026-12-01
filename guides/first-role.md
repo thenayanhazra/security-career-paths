@@ -16,6 +16,7 @@ Roles that lead naturally into security:
 | System or network administration | [Security engineering](../paths/security-engineering-architecture.md), [operations](../paths/security-operations.md), [vulnerability management](../paths/vulnerability-management.md), [OT](../paths/ot-industrial-security.md) |
 | Software development | [Application security](../paths/application-security.md), [detection engineering](../paths/detection-engineering.md), [AI security engineering](../paths/ai-security-engineering.md) |
 | Cloud or DevOps engineering | [Cloud security](../paths/cloud-security.md), [security engineering](../paths/security-engineering-architecture.md) |
+| Embedded, firmware or electrical engineering | [Hardware, IoT and embedded security](../paths/hardware-iot-security.md), [OT and industrial security](../paths/ot-industrial-security.md) |
 | Audit, compliance, legal | [GRC](../paths/governance-risk-compliance.md), [privacy](../paths/privacy.md), [AI governance](../paths/ai-governance-assurance.md) |
 | Data science or ML engineering | [AI security engineering](../paths/ai-security-engineering.md), [AI red teaming](../paths/ai-red-teaming.md) |
 | Education, learning design or communications | [Security awareness, culture and human risk management](../paths/security-awareness-culture.md) |

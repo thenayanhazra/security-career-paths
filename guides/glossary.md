@@ -50,15 +50,18 @@ Security uses a large number of acronyms and specialist terms. This page defines
 | Term | Meaning |
 |---|---|
 | **CSPM** | Cloud security posture management: continuous checking of cloud accounts (AWS, Azure, GCP) for misconfigurations and risky permissions. |
+| **Firmware** | Low-level software stored in a hardware device's flash or ROM that initialises the hardware and runs its operating system or control logic. |
 | **IaC** | Infrastructure as code: defining cloud networks, servers and permissions in version-controlled files (such as Terraform). |
 | **IAM** | Identity and access management: controlling who and what can authenticate and what actions they are authorised to perform. |
 | **ICS / OT** | Industrial control systems / operational technology: hardware and software that monitor or control physical processes (factories, power grids, water plants). |
+| **JTAG / UART** | Hardware debug and serial console interfaces on circuit boards, useful during development but dangerous if left unlocked in shipped devices. |
 | **MFA** | Multi-factor authentication: requiring more than one proof of identity (such as a password plus a passkey or hardware key). |
 | **NHI** | Non-human identity: credentials used by software rather than people—service accounts, API keys, workload identities and AI agents. |
 | **OAuth 2.0 / OIDC** | Open protocols for delegated authorisation (OAuth 2.0) and user sign-in (OpenID Connect). **PKCE** protects the sign-in flow against code interception. |
 | **PAM** | Privileged access management: tightly controlling, recording and time-limiting administrator and root access. |
 | **PLC / SCADA** | Programmable logic controller (industrial computer controlling machinery) and supervisory control and data acquisition (systems that monitor and control industrial sites). |
 | **SAML / SCIM** | Standards for enterprise single sign-on (SAML) and automated user provisioning/deprovisioning between identity providers and apps (SCIM). |
+| **Secure boot** | A cryptographic startup check verifying that each bootloader and firmware stage is validly signed before the device executes it. |
 | **Zero trust** | An architectural principle that no user, device or service is trusted merely because it sits inside a corporate network. |
 
 ## Governance, risk, compliance and privacy

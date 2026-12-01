@@ -1165,7 +1165,7 @@ def build_site(out_dir: Path) -> None:
               <button type="button" class="choice-btn" data-q="background" data-val="audit-legal" aria-pressed="false">Audit, compliance or legal</button>
               <button type="button" class="choice-btn" data-q="background" data-val="education-comms" aria-pressed="false">Education, learning design or communications</button>
               <button type="button" class="choice-btn" data-q="background" data-val="ml-ai" aria-pressed="false">Data science or ML engineering</button>
-              <button type="button" class="choice-btn" data-q="background" data-val="industrial" aria-pressed="false">Control or industrial engineering</button>
+              <button type="button" class="choice-btn" data-q="background" data-val="industrial" aria-pressed="false">Control, electrical or embedded engineering</button>
               <button type="button" class="choice-btn" data-q="background" data-val="in-security" aria-pressed="false">Already working in security</button>
             </div>
           </div>

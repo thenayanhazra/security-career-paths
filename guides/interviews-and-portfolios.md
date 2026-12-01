@@ -34,12 +34,13 @@ You will rarely be asked to recite definitions from memory. Expect open-ended sc
 - **Impact over trivia:** "You find a low-severity misconfiguration and a subtle authorisation bug. How do you explain the difference in risk to a non-technical client?"
 - **Root cause:** "Pick a vulnerability class you know well (such as SSRF, IDOR or a heap overflow). Explain how it happens in code, how to exploit it and how to eliminate the class."
 
-### Build (AppSec, cloud, security engineering, IAM, OT)
+### Build (AppSec, cloud, security engineering, IAM, OT, hardware and IoT)
 
 - **Threat modelling:** "A team wants to add a webhook feature that fetches user-supplied URLs and stores the response. Walk through the threats and the three controls you would ask for first."
 - **Cloud and identity:** "How does a cloud provider decide whether an API call is allowed? Walk through a compromise starting from a leaked access key."
 - **Trade-offs:** "Engineers say your proposed security control will double deployment time. How do you respond?"
 - **OT and safety:** "Why can you not run an active vulnerability scanner across a live factory network, and what do you do instead?"
+- **Hardware and firmware:** "A consumer IoT product is six months from manufacturing and still has an unlocked UART console and unsigned firmware updates. How do you design a pragmatic secure boot and update mechanism within the chip's memory and cost limits?"
 
 ### Govern (GRC, privacy, security awareness, AI governance)
 

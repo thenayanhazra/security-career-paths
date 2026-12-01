@@ -79,6 +79,7 @@
           "detection-engineering",
           "ai-security-engineering",
           "vulnerability-research",
+          "hardware-iot-security",
         ],
         note: "Leverages your coding and engineering habits directly",
       },
@@ -108,9 +109,9 @@
         note: "Uses your knowledge of how models, data pipelines and agents work",
       },
       "industrial": {
-        label: "Control, electrical or plant engineering",
-        paths: ["ot-industrial-security", "security-engineering-architecture"],
-        note: "Pairs your industrial and safety knowledge with security",
+        label: "Control, electrical or embedded engineering",
+        paths: ["ot-industrial-security", "hardware-iot-security", "security-engineering-architecture"],
+        note: "Pairs your industrial, electrical or embedded engineering knowledge with security",
       },
       "in-security": {
         label: "Already working in security",

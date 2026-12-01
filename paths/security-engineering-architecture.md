@@ -72,7 +72,7 @@ Starting: Security+. Building: CySA+ and cloud security certifications. Advanced
 
 ## Neighbouring paths
 
-[Cloud security](cloud-security.md) · [Identity and access management](identity-access-management.md) · [Application security](application-security.md) · [Security operations](security-operations.md) · [Detection engineering](detection-engineering.md) · [Vulnerability management](vulnerability-management.md) · [OT and industrial security](ot-industrial-security.md) · [Security leadership](security-leadership.md)
+[Cloud security](cloud-security.md) · [Identity and access management](identity-access-management.md) · [Application security](application-security.md) · [Security operations](security-operations.md) · [Detection engineering](detection-engineering.md) · [Vulnerability management](vulnerability-management.md) · [OT and industrial security](ot-industrial-security.md) · [Hardware, IoT and embedded security](hardware-iot-security.md) · [Security leadership](security-leadership.md)
 
 ---
 
