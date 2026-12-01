@@ -54,11 +54,13 @@ The most common route is from cloud, DevOps or platform engineering: you already
 
 ## Practise
 
-- [Pwned Labs](https://pwnedlabs.io/) (free tier) and [flaws.cloud](http://flaws.cloud/) / [flaws2.cloud](http://flaws2.cloud/) for realistic cloud attack and defence scenarios
-- [CloudGoat](https://github.com/RhinoSecurityLabs/cloudgoat) in your own AWS account, with a budget alert set first
+- [Pwned Labs](https://pwnedlabs.io/) (free tier) and [The Ultimate Cloud Security Championship](https://www.cloudsecuritychampionship.com/) for hosted browser-based AWS, Azure, Google Cloud and Kubernetes scenarios that do not require your own cloud account
+- [flaws.cloud](http://flaws.cloud/) / [flaws2.cloud](http://flaws2.cloud/) and [CloudGoat](https://github.com/RhinoSecurityLabs/cloudgoat) for AWS misconfiguration and attack/defence labs (set a budget alert before deploying into your own account)
+- [BadZure](https://github.com/mvelazc0/BadZure) to deploy intentionally misconfigured Microsoft Entra ID tenants and Azure subscriptions with end-to-end identity and infrastructure escalation paths, or the [Microsoft Sentinel Training Lab](https://github.com/Azure/Azure-Sentinel/tree/master/Tools/Microsoft-Sentinel-Training-Lab) for hands-on Azure detection and investigation
+- [AzureGoat](https://github.com/ine-labs/AzureGoat) and [GCPGoat](https://github.com/ine-labs/GCPGoat) to deploy vulnerable Azure and Google Cloud environments via Terraform, practise finding and fixing IAM and serverless misconfigurations, and tear them down afterwards
 - [Kubernetes Goat](https://github.com/madhuakula/kubernetes-goat) locally to practise finding and fixing common container and cluster misconfigurations
-- [Stratus Red Team](https://github.com/DataDog/stratus-red-team) to detonate individual cloud attack techniques across AWS, Azure, Google Cloud or Kubernetes in a disposable test account, then verify whether your audit logs catch them
-- Build a multi-account AWS or Azure landing zone in Terraform with identity boundaries, centralised logging and policy-as-code guardrails, and publish it
+- [Stratus Red Team](https://github.com/DataDog/stratus-red-team) to detonate individual cloud attack techniques across AWS, Azure, Google Cloud, Entra ID or Kubernetes in a disposable test account, then verify whether your audit logs catch them
+- Build a multi-account AWS, Azure or Google Cloud landing zone in Terraform with identity boundaries, centralised logging and policy-as-code guardrails, and publish it
 
 ## Ready to apply
 
