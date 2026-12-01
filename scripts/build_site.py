@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import validate as validator  # noqa: E402
 
 REPO_URL = "https://github.com/thenayanhazra/security-career-paths"
+SITE_BASE_URL = "https://thenayanhazra.github.io/security-career-paths/"
 FAMILY_ORDER = [
     "Defend",
     "Attack and assess",
@@ -37,11 +38,12 @@ FAMILY_CLASSES = {
     "Leadership": "fam-leadership",
 }
 WORK_STYLE_KEYS = [
-    ("making things work", "building"),
-    ("finding the flaw", "breaking"),
-    ("spotting the signal", "defending"),
-    ("bringing order", "organising"),
-    ("weighing trade-offs", "governing"),
+    ("making things work", "building", "Building, automating & designing systems"),
+    ("finding the flaw", "breaking", "Breaking systems & finding flaws"),
+    ("spotting the signal", "defending", "Spotting signals & responding under pressure"),
+    ("bringing order", "organising", "Bringing order to messy large-scale problems"),
+    ("weighing trade-offs", "governing", "Weighing trade-offs, writing & advising"),
+    ("teaching", "teaching", "Teaching, communicating & designing useful learning"),
 ]
 CODING_LEVEL_MAP = [
     ("daily", ("daily", "Daily, seriously")),
@@ -141,6 +143,7 @@ def render_markdown(
     strip_footer: bool = False,
     strip_h1: bool = False,
     enhance_neighbours: bool = False,
+    glossary_anchors: bool = False,
 ) -> tuple[str, list[tuple[str, str]]]:
     """Convert Markdown text into clean semantic HTML plus a list of (id, title) h2 TOC items."""
     lines = md_text.splitlines()
@@ -229,10 +232,16 @@ def render_markdown(
                 body_rows.append(row_cells)
                 i += 1
             thead = "".join(f"<th>{render_inline(c, source_rel)}</th>" for c in header_cells)
-            tbody = "".join(
-                "<tr>" + "".join(f"<td>{render_inline(c, source_rel)}</td>" for c in row) + "</tr>"
-                for row in body_rows
-            )
+            row_htmls: list[str] = []
+            for row in body_rows:
+                tr_attr = ""
+                if glossary_anchors and row:
+                    term_slug = validator.github_slug(strip_md_inline(row[0]))
+                    if term_slug:
+                        tr_attr = f' id="term-{term_slug}"'
+                tds = "".join(f"<td>{render_inline(c, source_rel)}</td>" for c in row)
+                row_htmls.append(f"<tr{tr_attr}>{tds}</tr>")
+            tbody = "".join(row_htmls)
             out.append(
                 f'<div class="table-wrap"><table><thead><tr>{thead}</tr></thead><tbody>{tbody}</tbody></table></div>'
             )
@@ -310,10 +319,14 @@ def parse_readme_paths(readme_text: str) -> list[dict[str, str]]:
     return entries
 
 
-def parse_choosing_facets(choose_text: str) -> tuple[dict[str, list[str]], dict[str, tuple[str, str]]]:
-    """Parse work styles and coding levels per path slug from guides/choosing-a-path.md."""
+def parse_choosing_facets(
+    choose_text: str,
+) -> tuple[dict[str, list[str]], list[tuple[str, str]], dict[str, tuple[str, str]]]:
+    """Parse work styles, style options and coding levels per path slug from guides/choosing-a-path.md."""
     tables = validator.extract_markdown_tables(choose_text)
     work_styles: dict[str, list[str]] = {}
+    work_style_options: list[tuple[str, str]] = []
+    seen_style_keys: set[str] = set()
     coding: dict[str, tuple[str, str]] = {}
 
     if len(tables) >= 1:
@@ -321,10 +334,18 @@ def parse_choosing_facets(choose_text: str) -> tuple[dict[str, list[str]], dict[
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) < 2:
                 continue
-            row_label = cells[0].lower()
-            style_key = next((k for prefix, k in WORK_STYLE_KEYS if prefix in row_label), None)
-            if not style_key:
-                continue
+            raw_label = strip_md_inline(cells[0])
+            row_label = raw_label.lower()
+            matched = next(((k, lbl) for prefix, k, lbl in WORK_STYLE_KEYS if prefix in row_label), None)
+            if matched:
+                style_key, display_label = matched
+            else:
+                # Automatically include any future row added to choosing-a-path.md
+                style_key = validator.github_slug(raw_label)[:24] or "other"
+                display_label = raw_label
+            if style_key not in seen_style_keys:
+                seen_style_keys.add(style_key)
+                work_style_options.append((style_key, display_label))
             for slug in re.findall(r"\.\./paths/([a-z0-9-]+)\.md", cells[1]):
                 work_styles.setdefault(slug, [])
                 if style_key not in work_styles[slug]:
@@ -342,11 +363,17 @@ def parse_choosing_facets(choose_text: str) -> tuple[dict[str, list[str]], dict[
             for slug in re.findall(r"\.\./paths/([a-z0-9-]+)\.md", cells[1]):
                 coding[slug] = code_pair
 
-    return work_styles, coding
+    return work_styles, work_style_options, coding
+
+
+NON_CERT_PLACEHOLDERS = (
+    "no standard certification",
+    "an mba or equivalent",
+)
 
 
 def parse_certifications_data(certs_text: str, path_meta: dict[str, dict]) -> dict:
-    """Build structured JSON entries from guides/certifications.md."""
+    """Build structured JSON entries from guides/certifications.md without turning prose notes into certs."""
     entries: list[dict[str, str]] = []
     sections = dict(validator.split_sections(certs_text))
     by_path = sections.get("By path", "")
@@ -363,22 +390,39 @@ def parse_certifications_data(certs_text: str, path_meta: dict[str, dict]) -> di
         slug = m.group(1)
         pinfo = path_meta.get(slug, {})
         for level_name, raw_cell in zip(("Starting", "Building", "Advanced"), cells[1:4]):
-            cleaned = raw_cell.strip()
+            cleaned = strip_md_inline(raw_cell)
             if not cleaned or cleaned in ("—", "-"):
                 continue
-            # Split semicolon-separated certification entries while preserving notes
-            parts = [part.strip() for part in cleaned.split(";") if part.strip()]
+            if cleaned.lower().startswith("no standard certification"):
+                continue
+
+            # Separate trailing prose commentary after a full stop (e.g. ". The field is new; ...")
+            head, sep, tail_note = cleaned.partition(". ")
+            cell_note = tail_note.strip() if sep else ""
+
+            parts = [part.strip() for part in head.split(";") if part.strip()]
+            cert_items: list[str] = []
+            extra_notes: list[str] = []
             for part in parts:
-                entries.append(
-                    {
-                        "name": strip_md_inline(part),
-                        "level": level_name,
-                        "path_slug": slug,
-                        "path_title": pinfo.get("title", slug),
-                        "family": pinfo.get("family", ""),
-                        "path_url": f"paths/{slug}.html",
-                    }
-                )
+                if any(part.lower().startswith(ph) for ph in NON_CERT_PLACEHOLDERS):
+                    note_text = part.rstrip(".") + "."
+                    extra_notes.append(note_text[0].upper() + note_text[1:])
+                else:
+                    cert_items.append(part)
+
+            combined_note = " ".join(n for n in [cell_note, *extra_notes] if n).strip()
+            for idx, item in enumerate(cert_items):
+                rec: dict[str, str] = {
+                    "name": item,
+                    "level": level_name,
+                    "path_slug": slug,
+                    "path_title": pinfo.get("title", slug),
+                    "family": pinfo.get("family", ""),
+                    "path_url": f"paths/{slug}.html",
+                }
+                if combined_note and idx == len(cert_items) - 1:
+                    rec["note"] = combined_note
+                entries.append(rec)
 
     return {"entries": entries}
 
@@ -410,7 +454,7 @@ def parse_transitions_data(moving_text: str) -> dict:
 
 
 def parse_glossary_terms(glossary_text: str) -> list[dict[str, str]]:
-    """Extract glossary terms for inclusion in the client-side search index."""
+    """Extract glossary terms and anchor slugs for inclusion in the client-side search index."""
     terms: list[dict[str, str]] = []
     for line in glossary_text.splitlines():
         if not line.strip().startswith("|") or line.strip().startswith("| Term") or line.strip().startswith("|---"):
@@ -421,7 +465,7 @@ def parse_glossary_terms(glossary_text: str) -> list[dict[str, str]]:
         term = strip_md_inline(cells[0])
         defn = strip_md_inline(cells[1])
         if term and defn:
-            terms.append({"term": term, "definition": defn})
+            terms.append({"term": term, "slug": validator.github_slug(term), "definition": defn})
     return terms
 
 
@@ -432,6 +476,7 @@ def render_shell(
     site_root: str,
     active_nav: str,
     body_html: str,
+    canonical_path: str = "",
     include_tools_js: bool = False,
     has_sidebar: bool = False,
 ) -> str:
@@ -450,7 +495,31 @@ def render_shell(
     menu_btn_html = (
         '<button id="menu-toggle" class="icon-btn menu-btn" type="button" '
         'aria-label="Toggle navigation menu" aria-expanded="false">☰</button>'
-        if has_sidebar
+    )
+    mobile_drawer_html = ""
+    if not has_sidebar:
+        drawer_links = "".join(
+            f'<li><a href="{href}"{" aria-current=\"page\"" if key == active_nav else ""}>{label}</a></li>'
+            for key, label, href in nav_items
+        )
+        mobile_drawer_html = (
+            '<nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation">'
+            '<div class="sidebar-group"><h2 class="sidebar-heading">Explore</h2>'
+            f'<ul class="sidebar-list">{drawer_links}</ul></div>'
+            '<div class="sidebar-group"><h2 class="sidebar-heading">Start here</h2>'
+            '<ul class="sidebar-list">'
+            f'<li><a href="{site_root}guides/choosing-a-path.html">How to choose a path</a></li>'
+            f'<li><a href="{site_root}guides/foundations.html">Foundations</a></li>'
+            f'<li><a href="{site_root}guides/first-role.html">Getting your first role</a></li>'
+            f'<li><a href="{site_root}guides/practice.html">Practice labs and platforms</a></li>'
+            "</ul></div></nav>"
+        )
+
+    canonical_url = SITE_BASE_URL + canonical_path.lstrip("/")
+    canonical_tags = (
+        f'  <link rel="canonical" href="{html.escape(canonical_url, quote=True)}">\n'
+        f'  <meta property="og:url" content="{html.escape(canonical_url, quote=True)}">\n'
+        if canonical_path is not None
         else ""
     )
     tools_script = (
@@ -464,15 +533,17 @@ def render_shell(
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="site-root" content="{site_root}">
   <meta name="description" content="{html.escape(description, quote=True)}">
-  <meta property="og:title" content="{html.escape(title, quote=True)} — Security Career Paths">
+{canonical_tags}  <meta property="og:title" content="{html.escape(title, quote=True)} — Security Career Paths">
   <meta property="og:description" content="{html.escape(description, quote=True)}">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://thenayanhazra.github.io/security-career-paths/assets/og-card.jpg">
+  <meta property="og:image" content="{SITE_BASE_URL}assets/og-card.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="{html.escape(title, quote=True)} — Security Career Paths">
   <meta name="twitter:description" content="{html.escape(description, quote=True)}">
-  <meta name="twitter:image" content="https://thenayanhazra.github.io/security-career-paths/assets/og-card.jpg">
+  <meta name="twitter:image" content="{SITE_BASE_URL}assets/og-card.jpg">
   <title>{html.escape(title)} — Security Career Paths</title>
+  <link rel="icon" type="image/svg+xml" href="{site_root}assets/favicon.svg">
+  <script>(function(){{try{{var t=localStorage.getItem("scp-theme")||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.setAttribute("data-theme",t);}}catch(e){{}}}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
@@ -510,6 +581,7 @@ def render_shell(
       </div>
     </div>
   </header>
+  {mobile_drawer_html}
 
   <main id="main-content">
     {body_html}
@@ -553,8 +625,18 @@ def build_sidebar_html(
     site_root: str,
     current_rel: str,
 ) -> str:
-    """Render the sticky left navigation sidebar grouped by Guides and 6 Path Families."""
+    """Render the sticky left navigation sidebar grouped by Explore, Guides and 6 Path Families."""
     blocks: list[str] = []
+
+    blocks.append(
+        '<div class="sidebar-group"><h2 class="sidebar-heading">Explore</h2>'
+        '<ul class="sidebar-list">'
+        f'<li><a href="{site_root}index.html">Overview</a></li>'
+        f'<li><a href="{site_root}finder.html">Path Finder</a></li>'
+        f'<li><a href="{site_root}certifications.html">Certifications Explorer</a></li>'
+        f'<li><a href="{site_root}map.html">Career Transition Map</a></li>'
+        "</ul></div>"
+    )
 
     guide_links = "".join(
         f'<li><a href="{site_root}{g["url"]}"'
@@ -617,7 +699,7 @@ def build_site(out_dir: Path) -> None:
     glossary_text = (ROOT / "guides" / "glossary.md").read_text(encoding="utf-8")
 
     readme_paths = parse_readme_paths(readme_text)
-    work_styles, coding_map = parse_choosing_facets(choose_text)
+    work_styles, work_style_options, coding_map = parse_choosing_facets(choose_text)
 
     # 1. Parse all paths into structured metadata
     paths_data: list[dict] = []
@@ -659,10 +741,15 @@ def build_site(out_dir: Path) -> None:
 
         coding_key, coding_label = coding_map.get(slug, ("occasionally", "Occasionally"))
         entry_lower = rp["typical_entry"].lower()
-        entry_accessible = (
-            "beginner-friendly" in entry_lower
-            or "possible to enter directly" in entry_lower
-            or "varies" in entry_lower
+        entry_accessible = any(
+            token in entry_lower
+            for token in (
+                "beginner-friendly",
+                "possible to enter directly",
+                "varies",
+                "career changer",
+                "learning design",
+            )
         )
 
         record = {
@@ -739,13 +826,14 @@ def build_site(out_dir: Path) -> None:
             }
         )
 
-    # Add Glossary terms to search index for instant acronym lookups
+    # Add Glossary terms to search index with direct row anchors for instant acronym lookups
     for term_entry in parse_glossary_terms(glossary_text):
+        anchor = f"#term-{term_entry['slug']}" if term_entry.get("slug") else ""
         search_index.append(
             {
                 "title": term_entry["term"],
                 "kind": "Glossary",
-                "url": "guides/glossary.html",
+                "url": f"guides/glossary.html{anchor}",
                 "summary": term_entry["definition"],
                 "meta": f"glossary acronym {term_entry['term']}",
                 "body": term_entry["definition"],
@@ -829,6 +917,7 @@ def build_site(out_dir: Path) -> None:
             site_root="../",
             active_nav="",
             body_html=body,
+            canonical_path=p["url"],
             has_sidebar=True,
         )
         (out_dir / "paths" / f'{p["slug"]}.html').write_text(page_html, encoding="utf-8")
@@ -837,7 +926,12 @@ def build_site(out_dir: Path) -> None:
     for idx, g in enumerate(guides_data):
         rel_md = Path("guides") / f'{g["slug"]}.md'
         md_text = (ROOT / rel_md).read_text(encoding="utf-8")
-        content_html, toc = render_markdown(md_text, rel_md, strip_footer=True)
+        content_html, toc = render_markdown(
+            md_text,
+            rel_md,
+            strip_footer=True,
+            glossary_anchors=(g["slug"] == "glossary"),
+        )
         sidebar = build_sidebar_html(paths_data, guides_data, "../", g["url"])
         toc_html = render_toc_html(toc)
 
@@ -899,6 +993,7 @@ def build_site(out_dir: Path) -> None:
             site_root="../",
             active_nav="glossary" if g["slug"] == "glossary" else "",
             body_html=body,
+            canonical_path=g["url"],
             has_sidebar=True,
         )
         (out_dir / "guides" / f'{g["slug"]}.html').write_text(page_html, encoding="utf-8")
@@ -1015,17 +1110,22 @@ def build_site(out_dir: Path) -> None:
             site_root="./",
             active_nav="home",
             body_html=home_body,
+            canonical_path="",
         ),
         encoding="utf-8",
     )
 
     # 6. Render Interactive Path Finder (finder.html)
-    finder_body = """
+    work_style_buttons = "\n              ".join(
+        f'<button type="button" class="choice-btn" data-q="workStyle" data-val="{html.escape(key, quote=True)}" aria-pressed="false">{html.escape(label)}</button>'
+        for key, label in work_style_options
+    )
+    finder_body = f"""
     <div class="page-shell">
       <div class="tool-header">
         <p class="hero-eyebrow">Interactive decision aid</p>
         <h1>Path Finder</h1>
-        <p>Answer any combination of the five questions below to rank all 18 paths. None of these choices is permanent—use your top two or three results to try a weekend of free practice.</p>
+        <p>Answer any combination of the five questions below to rank all {len(paths_data)} paths. None of these choices is permanent—use your top two or three results to try a weekend of free practice.</p>
       </div>
 
       <div id="path-finder-app" class="finder-grid">
@@ -1033,11 +1133,7 @@ def build_site(out_dir: Path) -> None:
           <div class="q-block">
             <p class="q-label">1. What kind of work draws you in most?</p>
             <div class="choice-group">
-              <button type="button" class="choice-btn" data-q="workStyle" data-val="building" aria-pressed="false">Building, automating &amp; designing systems</button>
-              <button type="button" class="choice-btn" data-q="workStyle" data-val="breaking" aria-pressed="false">Breaking systems &amp; finding flaws</button>
-              <button type="button" class="choice-btn" data-q="workStyle" data-val="defending" aria-pressed="false">Spotting signals &amp; responding under pressure</button>
-              <button type="button" class="choice-btn" data-q="workStyle" data-val="organising" aria-pressed="false">Bringing order to messy large-scale problems</button>
-              <button type="button" class="choice-btn" data-q="workStyle" data-val="governing" aria-pressed="false">Weighing trade-offs, writing &amp; advising</button>
+              {work_style_buttons}
             </div>
           </div>
 
@@ -1067,6 +1163,7 @@ def build_site(out_dir: Path) -> None:
               <button type="button" class="choice-btn" data-q="background" data-val="dev-data" aria-pressed="false">Software or data engineering</button>
               <button type="button" class="choice-btn" data-q="background" data-val="cloud-devops" aria-pressed="false">Cloud or DevOps engineering</button>
               <button type="button" class="choice-btn" data-q="background" data-val="audit-legal" aria-pressed="false">Audit, compliance or legal</button>
+              <button type="button" class="choice-btn" data-q="background" data-val="education-comms" aria-pressed="false">Education, learning design or communications</button>
               <button type="button" class="choice-btn" data-q="background" data-val="ml-ai" aria-pressed="false">Data science or ML engineering</button>
               <button type="button" class="choice-btn" data-q="background" data-val="industrial" aria-pressed="false">Control or industrial engineering</button>
               <button type="button" class="choice-btn" data-q="background" data-val="in-security" aria-pressed="false">Already working in security</button>
@@ -1091,17 +1188,17 @@ def build_site(out_dir: Path) -> None:
     (out_dir / "finder.html").write_text(
         render_shell(
             title="Path Finder",
-            description="Interactive decision tool to compare all 18 cybersecurity and AI security career paths by work style, coding level, on-call tolerance and background.",
+            description=f"Interactive decision tool to compare all {len(paths_data)} cybersecurity and AI security career paths by work style, coding level, on-call tolerance and background.",
             site_root="./",
             active_nav="finder",
             body_html=finder_body,
+            canonical_path="finder.html",
             include_tools_js=True,
         ),
         encoding="utf-8",
     )
 
     # 7. Render Filterable Certifications Explorer (certifications.html)
-    # Render non-table guidance sections from guides/certifications.md without duplicating the By-path matrix
     certs_without_bypath = re.sub(
         r"\n## By path\n.*?(?=\n## )", "\n", certs_text, flags=re.S
     )
@@ -1163,6 +1260,7 @@ def build_site(out_dir: Path) -> None:
             site_root="./",
             active_nav="certifications",
             body_html=certs_body,
+            canonical_path="certifications.html",
             include_tools_js=True,
         ),
         encoding="utf-8",
@@ -1190,15 +1288,74 @@ def build_site(out_dir: Path) -> None:
             site_root="./",
             active_nav="map",
             body_html=map_body,
+            canonical_path="map.html",
             include_tools_js=True,
         ),
         encoding="utf-8",
     )
 
+    # 9. Render branded 404.html for GitHub Pages
+    not_found_body = """
+    <div class="page-shell">
+      <div class="not-found-box">
+        <p class="hero-eyebrow">404 · Page not found</p>
+        <h1 style="font-family:var(--font-serif);margin:0 0 12px;font-size:2rem;">That page does not exist here.</h1>
+        <p style="color:var(--ink-secondary);margin:0 0 22px;">
+          The link may have moved or been typed incorrectly. Use search or jump straight to one of the main sections below.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="index.html">Back to Overview</a>
+          <button class="btn btn-secondary" type="button" data-open-search>Search site (/)</button>
+          <a class="btn btn-secondary" href="finder.html">Path Finder</a>
+        </div>
+      </div>
+    </div>
+    """
+    (out_dir / "404.html").write_text(
+        render_shell(
+            title="Page not found",
+            description="The requested page could not be found on Security Career Paths.",
+            site_root="./",
+            active_nav="",
+            body_html=not_found_body,
+            canonical_path="404.html",
+        ),
+        encoding="utf-8",
+    )
+
+    # 10. Generate sitemap.xml and robots.txt for search engines
+    sitemap_paths = [
+        "",
+        "finder.html",
+        "certifications.html",
+        "map.html",
+        *(p["url"] for p in paths_data),
+        *(g["url"] for g in guides_data),
+    ]
+    url_nodes = "\n".join(
+        f"  <url><loc>{html.escape(SITE_BASE_URL + rel)}</loc></url>"
+        for rel in sitemap_paths
+    )
+    (out_dir / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{url_nodes}\n"
+        "</urlset>\n",
+        encoding="utf-8",
+    )
+    (out_dir / "robots.txt").write_text(
+        f"User-agent: *\nAllow: /\n\nSitemap: {SITE_BASE_URL}sitemap.xml\n",
+        encoding="utf-8",
+    )
+
 
 def check_built_site(out_dir: Path) -> list[str]:
-    """Verify all generated HTML files have valid internal links and JSON outputs are populated."""
+    """Verify generated HTML links, anchors, SEO files, and structured JSON completeness."""
     errors: list[str] = []
+
+    for req_file in ("404.html", "sitemap.xml", "robots.txt", "assets/favicon.svg", "assets/og-card.jpg"):
+        if not (out_dir / req_file).exists():
+            errors.append(f"Missing required site asset/file: {req_file}")
 
     for json_name in ("paths.json", "guides.json", "certifications.json", "transitions.json", "search-index.json"):
         jp = out_dir / "data" / json_name
@@ -1208,6 +1365,35 @@ def check_built_site(out_dir: Path) -> list[str]:
         parsed = json.loads(jp.read_text(encoding="utf-8"))
         if not parsed:
             errors.append(f"Empty JSON dataset: {jp}")
+
+    # Verify structured metadata completeness so new paths cannot silently break interactive tools
+    paths_json = out_dir / "data" / "paths.json"
+    if paths_json.exists():
+        for p in json.loads(paths_json.read_text(encoding="utf-8")):
+            slug = p.get("slug", "<unknown>")
+            if not p.get("work_styles"):
+                errors.append(f"data/paths.json: '{slug}' has empty work_styles (check choosing-a-path.md mapping)")
+            if not p.get("coding_level"):
+                errors.append(f"data/paths.json: '{slug}' has empty coding_level")
+            if not p.get("frameworks"):
+                errors.append(f"data/paths.json: '{slug}' has empty frameworks")
+            if not p.get("neighbours"):
+                errors.append(f"data/paths.json: '{slug}' has empty neighbours")
+            if len(p.get("trade_offs") or []) < 3:
+                errors.append(f"data/paths.json: '{slug}' has fewer than 3 trade_offs")
+            if len(p.get("ready_to_apply") or []) < 3:
+                errors.append(f"data/paths.json: '{slug}' has fewer than 3 ready_to_apply items")
+
+    # Verify certifications.json has no placeholder/prose rows
+    certs_json = out_dir / "data" / "certifications.json"
+    if certs_json.exists():
+        for entry in json.loads(certs_json.read_text(encoding="utf-8")).get("entries", []):
+            name_l = entry.get("name", "").lower()
+            for bad in ("no standard certification", "counts most", "the field is new", "an mba or equivalent"):
+                if bad in name_l:
+                    errors.append(
+                        f"data/certifications.json: non-certification prose leaked into cert name '{entry['name']}' ({entry['path_slug']})"
+                    )
 
     html_files = sorted(out_dir.rglob("*.html"))
     if len(html_files) < 30:
@@ -1232,6 +1418,19 @@ def check_built_site(out_dir: Path) -> list[str]:
                 ids = id_cache.get(target, set())
                 if anchor not in ids:
                     errors.append(f"{hf.relative_to(out_dir)}: missing anchor '#{anchor}' in '{href}'")
+
+    # Verify glossary search-index anchors resolve inside dist/guides/glossary.html
+    search_json = out_dir / "data" / "search-index.json"
+    glossary_ids = id_cache.get((out_dir / "guides" / "glossary.html").resolve(), set())
+    if search_json.exists():
+        for item in json.loads(search_json.read_text(encoding="utf-8")):
+            url = item.get("url", "")
+            path_part, _, anchor = url.partition("#")
+            target = (out_dir / path_part).resolve()
+            if not target.exists():
+                errors.append(f"data/search-index.json: broken url '{url}'")
+            elif anchor and path_part == "guides/glossary.html" and anchor not in glossary_ids:
+                errors.append(f"data/search-index.json: missing glossary anchor '#{anchor}'")
 
     return errors
 
