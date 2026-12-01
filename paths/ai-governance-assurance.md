@@ -51,7 +51,7 @@ From GRC, privacy, audit, legal and risk management, usually by taking on AI wit
 - [OWASP AI Exchange](https://owaspai.org/): open-source AI security and governance guidance feeding into international standards
 - [CSA AI Controls Matrix](https://cloudsecurityalliance.org/artifacts/ai-controls-matrix-v1-1): controls mapped across AI security and governance frameworks
 - [OECD AI Policy Observatory](https://oecd.ai/): policies and incidents from around the world
-- [AI Security Governance](https://github.com/thenayanhazra/ai-security-governance): a risk framework, 34 controls mapped to NIST, ISO/IEC 42001, the EU AI Act, OWASP and MITRE ATLAS, and a board reporting template
+- [AI Security Governance](https://github.com/thenayanhazra/ai-security-governance): a risk framework, 40 controls mapped to NIST, ISO/IEC 42001, the EU AI Act, OWASP and MITRE ATLAS, and a board reporting template
 
 ## Practise
 
