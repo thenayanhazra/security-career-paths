@@ -40,7 +40,11 @@ Hands-on practice is what turns knowledge into skill, and what gives you somethi
 |---|---|---|
 | [flaws.cloud](http://flaws.cloud/) and [flaws2.cloud](http://flaws2.cloud/) | Learning common AWS mistakes, from attacker and defender sides | Free |
 | [Pwned Labs](https://pwnedlabs.io/) | Realistic AWS, Azure and Google Cloud attack and defence labs | Free tier; paid subscription |
+| [The Ultimate Cloud Security Championship](https://www.cloudsecuritychampionship.com/) | Hosted multi-cloud CTF scenarios across AWS, Azure, Google Cloud and Kubernetes | Free |
 | [CloudGoat](https://github.com/RhinoSecurityLabs/cloudgoat) | Deploying vulnerable AWS scenarios in your own account | Free; you pay for AWS usage |
+| [BadZure](https://github.com/mvelazc0/BadZure) | Deploying intentionally misconfigured Entra ID tenants and Azure subscriptions with identity and infrastructure attack paths | Free; you pay for Azure usage |
+| [Microsoft Sentinel Training Lab](https://github.com/Azure/Azure-Sentinel/tree/master/Tools/Microsoft-Sentinel-Training-Lab) | Practising Azure cloud detection, KQL hunting and incident triage with pre-recorded telemetry | Free; 30-day Sentinel trial or minimal Azure usage |
+| [AzureGoat](https://github.com/ine-labs/AzureGoat) and [GCPGoat](https://github.com/ine-labs/GCPGoat) | Deploying vulnerable Azure and Google Cloud stacks via Terraform to practise IAM, storage and serverless exploitation and remediation | Free; you pay for cloud usage |
 | [Kubernetes Goat](https://github.com/madhuakula/kubernetes-goat) | Finding and fixing common Kubernetes and container misconfigurations locally | Free |
 | [Stratus Red Team](https://github.com/DataDog/stratus-red-team) | Detonating cloud attack techniques across AWS, Azure, Google Cloud, Kubernetes and Entra ID to test detections | Free; you pay for cloud usage |
 
