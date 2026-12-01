@@ -68,6 +68,7 @@ Hands-on practice is what turns knowledge into skill, and what gives you somethi
 | [MISP](https://www.misp-project.org/) and [ATT&CK Navigator](https://mitre-attack.github.io/attack-navigator/) | [Threat intelligence](../paths/threat-intelligence.md) | Managing indicator feeds, enriching events and mapping adversary techniques | Free |
 | [Keycloak](https://github.com/keycloak/keycloak) | [Identity and access management](../paths/identity-access-management.md) | Running an identity provider locally to practise OIDC, SAML, MFA and API automation | Free |
 | [OpenPLC](https://github.com/Autonomy-Logic/openplc-runtime) and [ICS-pcap](https://github.com/automayt/ICS-pcap) | [OT and industrial security](../paths/ot-industrial-security.md) | Simulating a PLC locally and inspecting industrial protocol captures | Free |
+| [OWASP IoTGoat](https://github.com/OWASP/IoTGoat), [Binwalk](https://github.com/ReFirmLabs/binwalk) and [EMBA](https://github.com/e-m-b-a/emba) | [Hardware, IoT and embedded security](../paths/hardware-iot-security.md) | Extracting, emulating and analysing insecure router firmware with no physical hardware required | Free |
 | [pwn.college](https://pwn.college/) | [Vulnerability research](../paths/vulnerability-research.md) | Structured binary exploitation and low-level systems labs | Free |
 | [CNIL PIA](https://github.com/LINCnil/pia) | [Privacy](../paths/privacy.md) | Running a structured data protection impact assessment | Free |
 

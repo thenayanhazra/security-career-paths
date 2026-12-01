@@ -76,7 +76,7 @@ Starting: Security+. Building: Burp Suite Certified Practitioner, GIAC GWEB, Cer
 
 ## Neighbouring paths
 
-[Offensive security](offensive-security.md) · [Vulnerability research](vulnerability-research.md) · [Vulnerability management](vulnerability-management.md) · [Cloud security](cloud-security.md) · [AI security engineering](ai-security-engineering.md) · [Security engineering](security-engineering-architecture.md) · [Privacy](privacy.md)
+[Offensive security](offensive-security.md) · [Vulnerability research](vulnerability-research.md) · [Hardware, IoT and embedded security](hardware-iot-security.md) · [Vulnerability management](vulnerability-management.md) · [Cloud security](cloud-security.md) · [AI security engineering](ai-security-engineering.md) · [Security engineering](security-engineering-architecture.md) · [Privacy](privacy.md)
 
 ---
 

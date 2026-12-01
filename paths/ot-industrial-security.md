@@ -72,7 +72,7 @@ Starting: Security+. Building: GIAC GICSP, ISA/IEC 62443 certificates. Advanced:
 
 ## Neighbouring paths
 
-[Security engineering](security-engineering-architecture.md) · [Security operations](security-operations.md) · [Incident response](incident-response-forensics.md)
+[Hardware, IoT and embedded security](hardware-iot-security.md) · [Security engineering](security-engineering-architecture.md) · [Security operations](security-operations.md) · [Incident response](incident-response-forensics.md)
 
 ---
 
