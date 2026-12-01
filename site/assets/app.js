@@ -45,20 +45,30 @@
 
   /* 2. Mobile Sidebar / Nav Drawer */
   const menuBtn = document.getElementById("menu-toggle");
-  const sidebar = document.getElementById("docs-sidebar");
-  if (menuBtn && sidebar) {
+  const drawer =
+    document.getElementById("docs-sidebar") ||
+    document.getElementById("mobile-nav-drawer");
+  if (menuBtn && drawer) {
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
     menuBtn.addEventListener("click", function () {
-      const open = sidebar.classList.toggle("open");
+      const open = drawer.classList.toggle("open");
       menuBtn.setAttribute("aria-expanded", String(open));
     });
     document.addEventListener("click", function (ev) {
       if (
-        sidebar.classList.contains("open") &&
-        !sidebar.contains(ev.target) &&
+        drawer.classList.contains("open") &&
+        !drawer.contains(ev.target) &&
         !menuBtn.contains(ev.target)
       ) {
-        sidebar.classList.remove("open");
-        menuBtn.setAttribute("aria-expanded", "false");
+        closeDrawer();
+      }
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && drawer.classList.contains("open")) {
+        closeDrawer();
       }
     });
   }

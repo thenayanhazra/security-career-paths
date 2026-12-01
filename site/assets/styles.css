@@ -1450,3 +1450,101 @@ select:focus-visible {
     display: none;
   }
 }
+
+/* Mobile navigation drawer (for non-sidebar pages: Home, Finder, Certs, Map, 404) */
+.mobile-nav-drawer {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .mobile-nav-drawer {
+    display: block;
+    position: fixed;
+    left: 0;
+    top: var(--header-h);
+    bottom: 0;
+    width: min(300px, 86vw);
+    background: var(--surface);
+    padding: 20px 16px 40px;
+    border-right: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    z-index: 150;
+    overflow-y: auto;
+  }
+  .mobile-nav-drawer.open {
+    transform: translateX(0);
+  }
+}
+
+/* Glossary deep-link highlight */
+.prose tr[id^="term-"] {
+  scroll-margin-top: calc(var(--header-h) + 20px);
+}
+
+.prose tr[id^="term-"]:target td {
+  background: var(--accent-soft);
+}
+
+/* Subtle note line inside Certifications Explorer */
+.cert-note {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+  font-weight: 400;
+}
+
+/* 404 page */
+.not-found-box {
+  max-width: 620px;
+  margin: 48px auto 72px;
+  padding: 36px 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Clean print stylesheet */
+@media print {
+  .site-header,
+  .sidebar,
+  .mobile-nav-drawer,
+  .toc,
+  .article-pager,
+  .site-footer,
+  .search-backdrop,
+  .skip-link,
+  .btn {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+    color: #000000;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+  .docs-layout,
+  .page-shell,
+  .article-wrap {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+  .prose h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .table-wrap,
+  .prose blockquote {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  a {
+    color: #000000;
+    text-decoration: underline;
+  }
+}

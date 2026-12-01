@@ -24,6 +24,18 @@
     return "fam-leadership";
   }
 
+  function updateQueryParams(paramsObj) {
+    if (!window.history || !window.history.replaceState) return;
+    const params = new URLSearchParams();
+    Object.keys(paramsObj).forEach(function (k) {
+      const v = paramsObj[k];
+      if (v && v !== "all") params.set(k, v);
+    });
+    const qs = params.toString();
+    const nextUrl = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
   /* =========================================================================
      1. INTERACTIVE PATH FINDER (finder.html)
      ========================================================================= */
@@ -43,6 +55,7 @@
         paths: [
           "security-operations",
           "governance-risk-compliance",
+          "security-awareness-culture",
           "identity-access-management",
           "vulnerability-management",
         ],
@@ -84,6 +97,11 @@
         paths: ["governance-risk-compliance", "privacy", "ai-governance-assurance"],
         note: "Direct fit for regulatory, risk and assurance backgrounds",
       },
+      "education-comms": {
+        label: "Education, learning design or communications",
+        paths: ["security-awareness-culture", "governance-risk-compliance", "privacy"],
+        note: "Carries over your teaching, facilitation and plain-language writing skills",
+      },
       "ml-ai": {
         label: "Data science or ML engineering",
         paths: ["ai-security-engineering", "ai-red-teaming", "ai-governance-assurance"],
@@ -117,6 +135,20 @@
         const resultsEl = document.getElementById("finder-results");
         const choiceButtons = finderRoot.querySelectorAll(".choice-btn[data-q]");
         const resetBtn = document.getElementById("finder-reset");
+
+        // Hydrate initial answers from URL query parameters if present
+        const urlParams = new URLSearchParams(window.location.search);
+        Object.keys(state).forEach(function (q) {
+          const val = urlParams.get(q);
+          if (!val) return;
+          const matchBtn = finderRoot.querySelector(
+            '.choice-btn[data-q="' + q + '"][data-val="' + val.replace(/"/g, "") + '"]'
+          );
+          if (matchBtn) {
+            state[q] = val;
+            matchBtn.setAttribute("aria-pressed", "true");
+          }
+        });
 
         function renderResults() {
           const answered = Object.values(state).filter(Boolean).length;
@@ -175,7 +207,9 @@
           if (answered === 0) {
             resultsEl.innerHTML =
               '<h2 style="font-family:var(--font-serif);margin:0 0 8px;">Your top matches</h2>' +
-              '<p style="color:var(--ink-muted);margin:0 0 14px;font-size:0.93rem;">Select any answers on the left to rank all 18 paths. You can answer one question or all five.</p>' +
+              '<p style="color:var(--ink-muted);margin:0 0 14px;font-size:0.93rem;">Select any answers on the left to rank all ' +
+              paths.length +
+              ' paths. You can answer one question or all five.</p>' +
               '<div class="match-card"><p style="margin:0;color:var(--ink-secondary);font-size:0.9rem;">Not sure where to start? Try picking <strong>what kind of work draws you in</strong> and <strong>what you already know</strong>—those two questions narrow the field fastest.</p></div>';
             return;
           }
@@ -254,6 +288,7 @@
                 .querySelectorAll('.choice-btn[data-q="' + q + '"]')
                 .forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
             }
+            updateQueryParams(state);
             renderResults();
           });
         });
@@ -262,6 +297,7 @@
           resetBtn.addEventListener("click", function () {
             Object.keys(state).forEach((k) => (state[k] = null));
             choiceButtons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+            updateQueryParams(state);
             renderResults();
           });
         }
@@ -286,6 +322,33 @@
         const tbody = document.getElementById("cert-tbody");
         let activeLevel = "all";
 
+        // Hydrate initial filters from URL query parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("q")) searchEl.value = urlParams.get("q");
+        if (urlParams.get("family")) {
+          const optExists = Array.from(familyEl.options).some(
+            (o) => o.value === urlParams.get("family")
+          );
+          if (optExists) familyEl.value = urlParams.get("family");
+        }
+        if (urlParams.get("level")) {
+          const lvl = urlParams.get("level").toLowerCase();
+          const matchBtn = certsRoot.querySelector('.choice-btn[data-level="' + lvl + '"]');
+          if (matchBtn) {
+            activeLevel = lvl;
+            levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === matchBtn)));
+          }
+        }
+
+        function syncAndRender() {
+          updateQueryParams({
+            q: searchEl.value.trim(),
+            family: familyEl.value,
+            level: activeLevel,
+          });
+          render();
+        }
+
         function render() {
           const q = (searchEl.value || "").trim().toLowerCase();
           const fam = familyEl.value;
@@ -295,6 +358,8 @@
             if (q) {
               const hay = (
                 row.name +
+                " " +
+                (row.note || "") +
                 " " +
                 row.path_title +
                 " " +
@@ -319,11 +384,14 @@
           tbody.innerHTML = filtered
             .map(function (r) {
               const lvlCls = "level-" + r.level.toLowerCase();
+              const noteHtml = r.note ? '<span class="cert-note">' + esc(r.note) + "</span>" : "";
               return (
                 "<tr>" +
-                '<td><strong>' +
+                "<td><strong>" +
                 esc(r.name) +
-                "</strong></td>" +
+                "</strong>" +
+                noteHtml +
+                "</td>" +
                 '<td><span class="level-badge ' +
                 lvlCls +
                 '">' +
@@ -345,13 +413,13 @@
             .join("");
         }
 
-        searchEl.addEventListener("input", render);
-        familyEl.addEventListener("change", render);
+        searchEl.addEventListener("input", syncAndRender);
+        familyEl.addEventListener("change", syncAndRender);
         levelBtns.forEach(function (btn) {
           btn.addEventListener("click", function () {
             activeLevel = btn.getAttribute("data-level");
             levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-            render();
+            syncAndRender();
           });
         });
 
@@ -407,10 +475,14 @@
 
       const nodeButtons = Array.from(boardEl.querySelectorAll(".map-node"));
 
-      function selectPath(slug) {
+      function selectPath(slug, updateHash) {
         const p = bySlug[slug];
         if (!p) return;
         const neighSet = new Set(p.neighbours || []);
+
+        if (updateHash && window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", "#" + slug);
+        }
 
         nodeButtons.forEach(function (btn) {
           const s = btn.getAttribute("data-slug");
@@ -489,22 +561,20 @@
         inspectorEl.innerHTML = html;
         inspectorEl.querySelectorAll("[data-jump]").forEach(function (b) {
           b.addEventListener("click", function () {
-            selectPath(b.getAttribute("data-jump"));
+            selectPath(b.getAttribute("data-jump"), true);
           });
         });
       }
 
       nodeButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
-          selectPath(btn.getAttribute("data-slug"));
+          selectPath(btn.getAttribute("data-slug"), true);
         });
       });
 
-      const initialSlug =
-        (window.location.hash && bySlug[window.location.hash.slice(1)]
-          ? window.location.hash.slice(1)
-          : "security-operations");
-      selectPath(initialSlug);
+      const hasValidHash = window.location.hash && bySlug[window.location.hash.slice(1)];
+      const initialSlug = hasValidHash ? window.location.hash.slice(1) : "security-operations";
+      selectPath(initialSlug, false);
     });
   }
 })();

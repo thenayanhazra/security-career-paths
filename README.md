@@ -88,7 +88,7 @@ The AI security paths draw on the others: AI security engineering builds on appl
 The paths follow how organisations actually hire, cross-checked against two public frameworks that describe security work in detail:
 
 - **NICE Workforce Framework for Cybersecurity** (NIST, United States). Components version 2.2.0, released April 2026, defines 42 work roles in five categories. [Explore it](https://www.nist.gov/itl/applied-cybersecurity/nice/nice-framework-resource-center).
-- **European Cybersecurity Skills Framework** (ENISA, European Union). Twelve role profiles with tasks, skills and knowledge. [Explore it](https://www.enisa.europa.eu/topics/cybersecurity-education/european-cybersecurity-skills-framework).
+- **European Cybersecurity Skills Framework** (ENISA, European Union). Twelve role profiles with tasks, skills and knowledge. [Explore it](https://www.enisa.europa.eu/topics/skills-and-competences/skills-development/european-cybersecurity-skills-framework-ecsf).
 
 Each path page names the closest roles in both, so you can read the official descriptions and search job boards with the right terms.
 

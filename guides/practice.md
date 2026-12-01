@@ -69,7 +69,7 @@ Hands-on practice is what turns knowledge into skill, and what gives you somethi
 
 ## Non-lab practice
 
-Not every path is learned through capture-the-flag labs. For [governance, risk and compliance](../paths/governance-risk-compliance.md), [AI governance and assurance](../paths/ai-governance-assurance.md), [security engineering and architecture](../paths/security-engineering-architecture.md) and [security leadership](../paths/security-leadership.md), the strongest practice is producing realistic artefacts—policies, risk assessments, framework cross-mappings, architecture reviews and one-page executive briefings—and asking experienced practitioners to critique them. Each path page lists concrete exercises to build a portfolio.
+Not every path is learned through capture-the-flag labs. For [governance, risk and compliance](../paths/governance-risk-compliance.md), [security awareness, culture and human risk management](../paths/security-awareness-culture.md), [AI governance and assurance](../paths/ai-governance-assurance.md), [security engineering and architecture](../paths/security-engineering-architecture.md) and [security leadership](../paths/security-leadership.md), the strongest practice is producing realistic artefacts—policies, risk assessments, framework cross-mappings, role-specific learning activities, architecture reviews and one-page executive briefings—and asking experienced practitioners to critique them. Each path page lists concrete exercises to build a portfolio.
 
 ## Making practice count
 

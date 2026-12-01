@@ -41,11 +41,12 @@ You will rarely be asked to recite definitions from memory. Expect open-ended sc
 - **Trade-offs:** "Engineers say your proposed security control will double deployment time. How do you respond?"
 - **OT and safety:** "Why can you not run an active vulnerability scanner across a live factory network, and what do you do instead?"
 
-### Govern (GRC, privacy, AI governance)
+### Govern (GRC, privacy, security awareness, AI governance)
 
 - **Evidence over paper:** "A team claims they run quarterly access reviews. What evidence would you ask for to be confident the control actually works?"
 - **Risk decisions:** "A critical vendor refuses to fix a medium-severity finding before a product launch. How do you frame the decision for leadership?"
 - **Privacy and AI:** "A product team wants to feed customer support tickets into a third-party LLM to summarise trends. What questions do you ask before approving it?"
+- **Human risk and learning:** "Phishing click rates are down after an annual slide deck, yet finance staff still bypass payment checks when rushed. How do you redesign the programme and measure real behaviour change without shaming individuals?"
 
 ### AI security (AI security engineering, AI red teaming)
 
