@@ -7,7 +7,7 @@
 
 **A map of careers in information security, cybersecurity and AI security: what each path involves, how people get in, how they progress, and where to learn, mostly for free.**
 
-**Web edition:** [Browse the searchable site](https://thenayanhazra.github.io/security-career-paths/) · [Interactive Path Finder](https://thenayanhazra.github.io/security-career-paths/finder.html) · [Certifications Explorer](https://thenayanhazra.github.io/security-career-paths/certifications.html) · [Career Transition Map](https://thenayanhazra.github.io/security-career-paths/map.html) · [JSON data](https://thenayanhazra.github.io/security-career-paths/data/paths.json)
+**Web edition:** [Browse the searchable site](https://thenayanhazra.github.io/security-career-paths/) · [Interactive Path Finder](https://thenayanhazra.github.io/security-career-paths/finder.html) · [Certifications Explorer](https://thenayanhazra.github.io/security-career-paths/certifications.html) · [Career Transition Map](https://thenayanhazra.github.io/security-career-paths/map.html) · [Interview Prep](https://thenayanhazra.github.io/security-career-paths/interviews.html) · [JSON data](https://thenayanhazra.github.io/security-career-paths/data/paths.json)
 
 Security is not one job. A detection engineer, a penetration tester, a privacy auditor and an AI red-teamer share a field and little else. This guide lays out the main paths side by side so you can choose deliberately, then gives each one a route from first steps to senior work.
 
@@ -19,7 +19,7 @@ It is written for two readers: people trying to get in, and people already in wh
 |---|---|
 | New to the field, or still deciding | [How to choose a path](guides/choosing-a-path.md), then [Foundations](guides/foundations.md) |
 | Ready to apply for your first role | [Getting your first role](guides/first-role.md) and [Interviews and portfolios](guides/interviews-and-portfolios.md) |
-| Preparing for security interviews | [Interview preparation](guides/interview-preparation.md) — prep plan, 28 Q&As with model answers, and common points of failure |
+| Preparing for security interviews | [Interview preparation](guides/interview-preparation.md) — prep plan, 30 Q&As with model answers, and common points of failure |
 | Comparing employer types or regional markets | [Where security teams sit](guides/employers-and-markets.md) |
 | Already working in security and want to change direction | The path you are considering, then [Moving between paths](guides/moving-between-paths.md) |
 | Moving from mid-level to Staff+, principal or leadership | [Advancing past mid-level](guides/senior-progression.md) |
@@ -91,9 +91,9 @@ The AI security paths draw on the others: AI security engineering builds on appl
 Once you have picked a path and built hands-on evidence, use the dedicated interview preparation guide to drill how security hiring loops actually evaluate candidates:
 
 - **[How security interviews work & what to cover](guides/interview-preparation.md#how-security-interviews-actually-work):** interview stages, universal fundamentals, path-specific study checklists, STAR-T story templates and a two-week prep plan.
-- **[28 typical questions with strong answers](guides/interview-preparation.md#typical-interview-questions-and-strong-answers):** structured answers across universal fundamentals, Defend, Attack & assess, Build, Govern, AI security, Leadership and behavioural rounds—each showing what is being tested, what a strong answer covers and where candidates stumble.
+- **[30 typical questions with strong answers](guides/interview-preparation.md#typical-interview-questions-and-strong-answers):** structured answers across universal fundamentals, live scripting, Defend, Attack & assess, Build, Govern, AI security, Leadership and behavioural rounds—each tagged by level (`Entry`, `Mid`, `Senior`) with what is being tested, step-by-step model answers and common failure points.
 - **[Points of failure](guides/interview-preparation.md#points-of-failure-why-strong-candidates-get-rejected):** why capable candidates get rejected—from tool-soup CVs and bluffing to AI-era take-home traps and level mismatches.
-- **[Portfolios & take-home exercises](guides/interviews-and-portfolios.md):** what makes a public project stand out and practical questions to ask interviewers.
+- **[Portfolios & take-home exercises](guides/interviews-and-portfolios.md):** what makes a public project stand out, plus [debriefing and evaluating an offer](guides/interview-preparation.md#after-the-interview-debriefing-and-evaluating-an-offer).
 
 ## How these paths are defined
 
@@ -106,7 +106,7 @@ Each path page names the closest roles in both, so you can read the official des
 
 ## A note on certifications and links
 
-Certifications change often: new versions, new names, programmes that open and close. Everything here was checked in November 2026, and each page shows when it was last reviewed. Always confirm details on the issuer's own site before you pay for anything.
+Certifications change often: new versions, new names, programmes that open and close. Everything here was checked in November–December 2026, and each page shows when it was last reviewed. Always confirm details on the issuer's own site before you pay for anything.
 
 Links are checked automatically every week, so broken ones get caught and fixed.
 

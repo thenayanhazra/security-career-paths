@@ -584,15 +584,50 @@
      ========================================================================= */
   const qaRoot = document.getElementById("interview-prep-app");
   if (qaRoot) {
+    const STORAGE_KEY = "scp-practised-qa";
     const searchEl = document.getElementById("qa-search");
     const catSelectEl = document.getElementById("qa-category");
+    const levelSelectEl = document.getElementById("qa-level");
+    const mockBtn = document.getElementById("qa-mock-btn");
     const pillsEl = document.getElementById("qa-pills");
     const countEl = document.getElementById("qa-count");
     const listEl = document.getElementById("qa-list");
     const toggleAllBtn = document.getElementById("qa-toggle-all");
     const failuresGridEl = document.getElementById("qa-failures-grid");
+    const progressTextEl = document.getElementById("qa-progress-text");
+    const progressFillEl = document.getElementById("qa-progress-fill");
+    const progressTrackEl = qaRoot.querySelector(".qa-progress-track");
+    const hidePractisedEl = document.getElementById("qa-hide-practised");
+    const resetProgressBtn = document.getElementById("qa-reset-progress");
+
+    const stagesPanel = document.querySelector(".stages-panel");
+    if (stagesPanel) {
+      stagesPanel.addEventListener("toggle", function () {
+        const chev = stagesPanel.querySelector(".qa-chevron");
+        if (chev) chev.textContent = stagesPanel.open ? "Hide stages ▴" : "Show stages ▾";
+      });
+    }
 
     let allExpanded = false;
+    let lastMockId = null;
+
+    function loadPractised() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function savePractised(setObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(setObj)));
+      } catch (e) {}
+    }
+
+    const practisedSet = loadPractised();
 
     function catBadgeClass(cat) {
       const c = (cat || "").toLowerCase();
@@ -605,20 +640,43 @@
       return "fam-neutral";
     }
 
+    function levelBadgeClass(level) {
+      const l = (level || "").toLowerCase();
+      if (l === "entry") return "level-entry";
+      if (l === "senior") return "level-senior";
+      return "level-mid";
+    }
+
     fetch(SITE_ROOT + "data/interviews.json")
       .then((r) => r.json())
       .then((data) => {
         const questions = data.questions || [];
         const categories = data.categories || [];
         const failureGroups = data.failure_groups || [];
+        const validIds = new Set(questions.map((q) => q.id));
 
-        // Populate category dropdown and quick pills
+        // Prune any stale IDs from localStorage
+        Array.from(practisedSet).forEach(function (id) {
+          if (!validIds.has(id)) practisedSet.delete(id);
+        });
+
         categories.forEach(function (c) {
           const opt = document.createElement("option");
           opt.value = c.slug;
           opt.textContent = c.name + " (" + c.count + ")";
           catSelectEl.appendChild(opt);
         });
+
+        function updateProgressUI() {
+          const total = questions.length;
+          const done = practisedSet.size;
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          if (progressTextEl) {
+            progressTextEl.textContent = done + " / " + total + " practised (" + pct + "%)";
+          }
+          if (progressFillEl) progressFillEl.style.width = pct + "%";
+          if (progressTrackEl) progressTrackEl.setAttribute("aria-valuenow", String(done));
+        }
 
         function renderPills(activeSlug) {
           const items = [{ slug: "all", name: "All", count: questions.length }].concat(categories);
@@ -648,7 +706,6 @@
           });
         }
 
-        // Render failure groups once
         if (failuresGridEl) {
           failuresGridEl.innerHTML = failureGroups
             .map(function (fg) {
@@ -687,6 +744,12 @@
             catSelectEl.value = wanted;
           }
         }
+        if (initParams.get("level") && levelSelectEl) {
+          const wantedLvl = initParams.get("level");
+          if (Array.from(levelSelectEl.options).some((o) => o.value === wantedLvl)) {
+            levelSelectEl.value = wantedLvl;
+          }
+        }
 
         function syncToggleLabel() {
           const cards = Array.from(listEl.querySelectorAll("details.qa-card"));
@@ -702,20 +765,27 @@
         function render(syncUrl) {
           const qText = (searchEl.value || "").trim().toLowerCase();
           const catSlug = catSelectEl.value || "all";
+          const levelVal = levelSelectEl ? levelSelectEl.value || "all" : "all";
+          const hidePractised = !!(hidePractisedEl && hidePractisedEl.checked);
 
           if (syncUrl) {
-            updateQueryParams({ q: qText, category: catSlug });
+            updateQueryParams({ q: qText, category: catSlug, level: levelVal });
           }
 
           renderPills(catSlug);
+          updateProgressUI();
 
           const filtered = questions.filter(function (item) {
             if (catSlug !== "all" && item.category_slug !== catSlug) return false;
+            if (levelVal !== "all" && item.level !== levelVal) return false;
+            if (hidePractised && practisedSet.has(item.id)) return false;
             if (!qText) return true;
             const hay = (
               item.question +
               " " +
               item.category +
+              " " +
+              item.level +
               " " +
               item.testing +
               " " +
@@ -731,24 +801,37 @@
 
           if (!filtered.length) {
             listEl.innerHTML =
-              '<div class="result-card"><p style="margin:0;color:var(--ink-muted);">No interview questions match those filters. Try clearing your search or switching category.</p></div>';
+              '<div class="qa-empty"><p>No interview questions match those filters. Try clearing your search, switching level/category, or unticking "Hide practised".</p></div>';
             syncToggleLabel();
             return;
           }
 
           listEl.innerHTML = filtered
             .map(function (item) {
+              const isDone = practisedSet.has(item.id);
               return (
-                '<details class="qa-card"' +
+                '<details class="qa-card' +
+                (isDone ? " is-practised" : "") +
+                '" data-qid="' +
+                esc(item.id) +
+                '"' +
                 (allExpanded ? " open" : "") +
                 ">" +
                 '<summary class="qa-summary">' +
                 '<div class="qa-summary-top">' +
+                '<div class="qa-badges">' +
                 '<span class="badge ' +
                 catBadgeClass(item.category) +
                 '">' +
                 esc(item.category) +
                 "</span>" +
+                '<span class="qa-level-pill ' +
+                levelBadgeClass(item.level) +
+                '">' +
+                esc(item.level) +
+                "</span>" +
+                (isDone ? '<span class="qa-done-tag">Practised ✓</span>' : "") +
+                "</div>" +
                 '<span class="qa-chevron" aria-hidden="true">Reveal answer ▾</span>' +
                 "</div>" +
                 '<h3 class="qa-question">' +
@@ -761,9 +844,7 @@
                 '<div class="qa-body">' +
                 '<div class="qa-answer">' +
                 '<div class="qa-block-label">Strong answer</div>' +
-                "<p>" +
                 item.answer_html +
-                "</p>" +
                 "</div>" +
                 '<div class="qa-failures">' +
                 '<div class="qa-block-label">Common failure points</div>' +
@@ -772,9 +853,18 @@
                 "</p>" +
                 "</div>" +
                 '<div class="qa-card-foot">' +
+                '<button type="button" class="qa-practice-btn' +
+                (isDone ? " is-done" : "") +
+                '" data-practice="' +
+                esc(item.id) +
+                '" aria-pressed="' +
+                (isDone ? "true" : "false") +
+                '">' +
+                (isDone ? "Practised ✓" : "Mark as practised") +
+                "</button>" +
                 '<a href="' +
                 esc(SITE_ROOT + item.guide_url) +
-                '">Open in full Interview Preparation guide →</a>' +
+                '">Open in full guide →</a>' +
                 "</div>" +
                 "</div>" +
                 "</details>"
@@ -785,6 +875,43 @@
           listEl.querySelectorAll("details.qa-card").forEach(function (d) {
             d.addEventListener("toggle", syncToggleLabel);
           });
+
+          listEl.querySelectorAll(".qa-practice-btn").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const id = btn.getAttribute("data-practice");
+              if (practisedSet.has(id)) {
+                practisedSet.delete(id);
+              } else {
+                practisedSet.add(id);
+              }
+              savePractised(practisedSet);
+              updateProgressUI();
+
+              if (hidePractisedEl && hidePractisedEl.checked) {
+                render(false);
+                return;
+              }
+              const done = practisedSet.has(id);
+              const card = btn.closest("details.qa-card");
+              btn.classList.toggle("is-done", done);
+              btn.setAttribute("aria-pressed", done ? "true" : "false");
+              btn.textContent = done ? "Practised ✓" : "Mark as practised";
+              if (card) {
+                card.classList.toggle("is-practised", done);
+                const badges = card.querySelector(".qa-badges");
+                const existing = badges ? badges.querySelector(".qa-done-tag") : null;
+                if (done && badges && !existing) {
+                  const tag = document.createElement("span");
+                  tag.className = "qa-done-tag";
+                  tag.textContent = "Practised ✓";
+                  badges.appendChild(tag);
+                } else if (!done && existing) {
+                  existing.remove();
+                }
+              }
+            });
+          });
+
           syncToggleLabel();
         }
 
@@ -794,6 +921,44 @@
         catSelectEl.addEventListener("change", function () {
           render(true);
         });
+        if (levelSelectEl) {
+          levelSelectEl.addEventListener("change", function () {
+            render(true);
+          });
+        }
+        if (hidePractisedEl) {
+          hidePractisedEl.addEventListener("change", function () {
+            render(false);
+          });
+        }
+        if (resetProgressBtn) {
+          resetProgressBtn.addEventListener("click", function () {
+            practisedSet.clear();
+            savePractised(practisedSet);
+            if (hidePractisedEl) hidePractisedEl.checked = false;
+            render(false);
+          });
+        }
+        if (mockBtn) {
+          mockBtn.addEventListener("click", function () {
+            const cards = Array.from(listEl.querySelectorAll("details.qa-card"));
+            if (!cards.length) return;
+            let pool = cards.filter((c) => !c.classList.contains("is-practised"));
+            if (!pool.length) pool = cards;
+            if (pool.length > 1 && lastMockId) {
+              pool = pool.filter((c) => c.getAttribute("data-qid") !== lastMockId);
+            }
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+            lastMockId = pick.getAttribute("data-qid");
+            cards.forEach((c) => c.classList.remove("is-mock-pick"));
+            pick.open = false;
+            syncToggleLabel();
+            pick.classList.add("is-mock-pick");
+            pick.scrollIntoView({ behavior: "smooth", block: "center" });
+            const summary = pick.querySelector("summary");
+            if (summary) summary.focus({ preventScroll: true });
+          });
+        }
         toggleAllBtn.addEventListener("click", function () {
           const next = !allExpanded;
           listEl.querySelectorAll("details.qa-card").forEach(function (d) {

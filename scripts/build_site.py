@@ -471,7 +471,27 @@ def parse_glossary_terms(glossary_text: str) -> list[dict[str, str]]:
 
 def parse_interviews_data(interview_text: str) -> dict:
     """Parse structured Q&As, stages and failure points from guides/interview-preparation.md."""
-    rel = Path("guides/interview-preparation.md")
+    # Render inline links relative to root-level interviews.html; resolve guide-relative paths first.
+    guide_rel = Path("guides/interview-preparation.md")
+    root_rel = Path("interviews.md")
+
+    def _render_root_inline(md_fragment: str) -> str:
+        # Rewrite local Markdown links authored relative to guides/interview-preparation.md into root-relative targets
+        def _fix_md_link(m: re.Match[str]) -> str:
+            label, href = m.group(1), m.group(2).strip()
+            if re.match(r"^(https?://|mailto:|#)", href):
+                return m.group(0)
+            path_part, sep, anchor = href.partition("#")
+            resolved = (ROOT / guide_rel.parent / path_part).resolve()
+            try:
+                rel_from_root = resolved.relative_to(ROOT).as_posix()
+            except ValueError:
+                return m.group(0)
+            return f"[{label}]({rel_from_root}{sep}{anchor})"
+
+        normalised = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", _fix_md_link, md_fragment)
+        return render_inline(normalised, root_rel)
+
     sections = dict(validator.split_sections(interview_text))
 
     # 1. Interview stages table
@@ -491,18 +511,32 @@ def parse_interviews_data(interview_text: str) -> dict:
                 }
             )
 
-    # 2. Questions & model answers
+    # 2. Questions & model answers (supporting structured bullet steps under Strong answer)
     qa_body = sections.get("Typical interview questions and strong answers", "")
     questions: list[dict] = []
     categories_order: list[str] = []
     current_cat = ""
     current_q: dict | None = None
+    in_answer_block = False
 
     def _flush() -> None:
-        nonlocal current_q
+        nonlocal current_q, in_answer_block
         if current_q:
+            lead = current_q.pop("_answer_lead", "")
+            bullets = current_q.pop("_answer_bullets", [])
+            parts_plain = [strip_md_inline(lead)] if lead else []
+            parts_plain.extend(strip_md_inline(b) for b in bullets)
+            current_q["answer"] = " ".join(p for p in parts_plain if p).strip()
+            html_chunks: list[str] = []
+            if lead:
+                html_chunks.append(f"<p>{_render_root_inline(lead)}</p>")
+            if bullets:
+                li_html = "".join(f"<li>{_render_root_inline(b)}</li>" for b in bullets)
+                html_chunks.append(f"<ul class=\"qa-answer-steps\">{li_html}</ul>")
+            current_q["answer_html"] = "".join(html_chunks)
             questions.append(current_q)
             current_q = None
+            in_answer_block = False
 
     for raw_line in qa_body.splitlines():
         line = raw_line.strip()
@@ -524,6 +558,7 @@ def parse_interviews_data(interview_text: str) -> dict:
                 "id": q_slug,
                 "category": current_cat,
                 "category_slug": validator.github_slug(current_cat),
+                "level": "",
                 "question": q_text,
                 "testing": "",
                 "answer": "",
@@ -531,20 +566,28 @@ def parse_interviews_data(interview_text: str) -> dict:
                 "failures": "",
                 "failures_html": "",
                 "guide_url": f"guides/interview-preparation.html#{q_slug}",
+                "_answer_lead": "",
+                "_answer_bullets": [],
             }
             continue
         if current_q is not None:
-            if line.startswith("**What they are testing:**"):
+            if line.startswith("**Level:**"):
+                in_answer_block = False
+                current_q["level"] = strip_md_inline(line.split("**Level:**", 1)[1].strip())
+            elif line.startswith("**What they are testing:**"):
+                in_answer_block = False
                 val = line.split("**What they are testing:**", 1)[1].strip()
                 current_q["testing"] = strip_md_inline(val)
             elif line.startswith("**Strong answer:**"):
-                val = line.split("**Strong answer:**", 1)[1].strip()
-                current_q["answer"] = strip_md_inline(val)
-                current_q["answer_html"] = render_inline(val, rel)
+                in_answer_block = True
+                current_q["_answer_lead"] = line.split("**Strong answer:**", 1)[1].strip()
             elif line.startswith("**Common failure points:**"):
+                in_answer_block = False
                 val = line.split("**Common failure points:**", 1)[1].strip()
                 current_q["failures"] = strip_md_inline(val)
-                current_q["failures_html"] = render_inline(val, rel)
+                current_q["failures_html"] = _render_root_inline(val)
+            elif in_answer_block and line.startswith("- "):
+                current_q["_answer_bullets"].append(line[2:].strip())
 
     _flush()
 
@@ -902,7 +945,7 @@ def build_site(out_dir: Path) -> None:
         ("choosing-a-path", "Four questions and common misconceptions to pick a direction."),
         ("foundations", "Networking, Linux, Windows, scripting, cloud and home-lab basics."),
         ("first-role", "Side-door roles, CVs, communities and landing your first security job."),
-        ("interview-preparation", "Interview stages, prep checklist, 28 Q&As with model answers and common points of failure."),
+        ("interview-preparation", "Interview stages, prep checklist, 30 Q&As with model answers and common points of failure."),
         ("interviews-and-portfolios", "What strong portfolios look like and sample interview questions by family."),
         ("employers-and-markets", "MSSPs, consultancies, in-house teams, vendors and regional hiring."),
         ("moving-between-paths", "Common lateral moves, what carries over and what to add."),
@@ -1123,11 +1166,16 @@ def build_site(out_dir: Path) -> None:
           {toc_html}
         </div>
         """
+        guide_nav = (
+            "glossary"
+            if g["slug"] == "glossary"
+            else ("interviews" if g["slug"] == "interview-preparation" else "")
+        )
         page_html = render_shell(
             title=g["title"],
             description=g["blurb"],
             site_root="../",
-            active_nav="glossary" if g["slug"] == "glossary" else "",
+            active_nav=guide_nav,
             body_html=body,
             canonical_path=g["url"],
             has_sidebar=True,
@@ -1439,25 +1487,71 @@ def build_site(out_dir: Path) -> None:
     )
 
     # 9. Render Interactive Interview Prep Question Bank (interviews.html)
+    stages_rows_html = "".join(
+        "<tr>"
+        f"<td><strong>{html.escape(st['stage'])}</strong></td>"
+        f"<td>{html.escape(st['length'])}</td>"
+        f"<td>{html.escape(st['tests'])}</td>"
+        f"<td>{html.escape(st['how_to_pass'])}</td>"
+        "</tr>"
+        for st in interviews_data["stages"]
+    )
     interviews_body = f"""
     <div class="page-shell">
       <div class="tool-header">
         <p class="hero-eyebrow">Interactive interview practice</p>
         <h1>Interview Preparation</h1>
-        <p>Drill {len(interviews_data["questions"])} real-world security interview questions across fundamentals, every path family and behavioural rounds. Talk through your answer aloud first, then reveal the model answer and common failure points.</p>
+        <p>Drill {len(interviews_data["questions"])} real-world security interview questions across universal fundamentals, live scripting, every path family and behavioural rounds. Talk through your answer aloud first, then reveal the model answer and common failure points.</p>
         <div class="hero-actions" style="margin-top:16px;">
-          <a class="btn btn-secondary" href="guides/interview-preparation.html#how-security-interviews-actually-work">Interview stages &amp; 2-week plan</a>
+          <a class="btn btn-secondary" href="guides/interview-preparation.html#what-to-prepare-and-cover">2-week prep plan &amp; checklist</a>
           <a class="btn btn-secondary" href="guides/interview-preparation.html#points-of-failure-why-strong-candidates-get-rejected">All points of failure</a>
           <a class="btn btn-secondary" href="guides/interviews-and-portfolios.html">Portfolios &amp; take-homes</a>
         </div>
       </div>
 
+      <details class="stages-panel">
+        <summary class="stages-summary">
+          <span><strong>How security interview loops work</strong> — {len(interviews_data["stages"])} typical stages, what each tests &amp; how to pass</span>
+          <span class="qa-chevron" aria-hidden="true">Show stages ▾</span>
+        </summary>
+        <div class="stages-body">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>Stage</th><th>Length</th><th>What it actually tests</th><th>How to pass it</th></tr>
+              </thead>
+              <tbody>{stages_rows_html}</tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
       <div id="interview-prep-app">
+        <div class="qa-progress-bar" aria-label="Practice progress">
+          <div class="qa-progress-meta">
+            <span id="qa-progress-text">0 / {len(interviews_data["questions"])} practised</span>
+            <div class="qa-progress-controls">
+              <label class="qa-checkbox-label"><input id="qa-hide-practised" type="checkbox"> Hide practised</label>
+              <button id="qa-reset-progress" type="button" class="qa-text-btn">Reset</button>
+            </div>
+          </div>
+          <div class="qa-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="{len(interviews_data["questions"])}" aria-valuenow="0">
+            <div id="qa-progress-fill" class="qa-progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
         <div class="filter-bar">
-          <input id="qa-search" class="text-input" type="search" placeholder="Filter by topic, keyword, vulnerability or role (e.g. SSRF, PowerShell, IAM, DPIA, board)…" aria-label="Search interview questions">
-          <select id="qa-category" class="select-input" aria-label="Filter by category">
+          <input id="qa-search" class="filter-input" type="search" placeholder="Filter by topic, keyword, vulnerability or role (e.g. SSRF, PowerShell, IAM, DPIA, board)…" aria-label="Search interview questions">
+          <select id="qa-category" class="filter-select" aria-label="Filter by category">
             <option value="all">All categories</option>
           </select>
+          <select id="qa-level" class="filter-select" aria-label="Filter by seniority level">
+            <option value="all">All levels</option>
+            <option value="Entry">Entry</option>
+            <option value="Mid">Mid-level</option>
+            <option value="Senior">Senior / Leadership</option>
+          </select>
+          <button id="qa-mock-btn" type="button" class="btn btn-primary">Mock me (random)</button>
           <button id="qa-toggle-all" type="button" class="btn btn-secondary">Reveal all answers</button>
         </div>
 
@@ -1547,12 +1641,21 @@ def build_site(out_dir: Path) -> None:
 
 
 def check_built_site(out_dir: Path) -> list[str]:
-    """Verify generated HTML links, anchors, SEO files, and structured JSON completeness."""
+    """Verify generated HTML links, anchors, SEO files, CSS variables, and structured JSON completeness."""
     errors: list[str] = []
 
     for req_file in ("404.html", "sitemap.xml", "robots.txt", "interviews.html", "assets/favicon.svg", "assets/og-card.jpg"):
         if not (out_dir / req_file).exists():
             errors.append(f"Missing required site asset/file: {req_file}")
+
+    # Verify every CSS custom property referenced via var(--...) is defined in styles.css
+    css_file = out_dir / "assets" / "styles.css"
+    if css_file.exists():
+        css_text = css_file.read_text(encoding="utf-8")
+        defined_vars = set(re.findall(r"(--[a-z0-9-]+)\s*:", css_text))
+        used_vars = set(re.findall(r"var\(\s*(--[a-z0-9-]+)", css_text))
+        for missing_var in sorted(used_vars - defined_vars):
+            errors.append(f"assets/styles.css: undefined CSS custom property '{missing_var}'")
 
     for json_name in ("paths.json", "guides.json", "certifications.json", "transitions.json", "interviews.json", "search-index.json"):
         jp = out_dir / "data" / json_name
@@ -1568,13 +1671,18 @@ def check_built_site(out_dir: Path) -> list[str]:
     if interviews_json.exists():
         idata = json.loads(interviews_json.read_text(encoding="utf-8"))
         qs = idata.get("questions", [])
-        if len(qs) < 20:
-            errors.append(f"data/interviews.json: expected at least 20 questions, found {len(qs)}")
+        if len(qs) < 30:
+            errors.append(f"data/interviews.json: expected at least 30 questions, found {len(qs)}")
+        valid_levels = {"Entry", "Mid", "Senior"}
         for q in qs:
             qid = q.get("id", "<unknown>")
-            for field in ("question", "testing", "answer", "failures"):
+            if q.get("level") not in valid_levels:
+                errors.append(f"data/interviews.json: question '{qid}' has invalid level '{q.get('level')}'")
+            for field in ("question", "testing", "answer", "answer_html", "failures", "failures_html"):
                 if not q.get(field):
                     errors.append(f"data/interviews.json: question '{qid}' missing '{field}'")
+            if "<ul class=\"qa-answer-steps\">" not in (q.get("answer_html") or ""):
+                errors.append(f"data/interviews.json: question '{qid}' answer_html missing structured bullet steps")
         if not idata.get("stages"):
             errors.append("data/interviews.json: missing interview stages")
         if not idata.get("failure_groups"):
