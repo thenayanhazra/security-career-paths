@@ -71,6 +71,8 @@ You are ready to interview for a cloud security role when you can:
 - Explain common cloud attack paths—credential theft, privilege escalation, public storage exposure and container escape—and how to detect them in audit logs
 - Prioritise posture-management alerts by actual reachability and blast radius rather than raw severity counts
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: a cloud provider's foundational certification. Building: CCSK, AWS Certified Security – Specialty, Microsoft AZ-500, Google Professional Cloud Security Engineer. Advanced: CCSP, GIAC GCLD or GPCS. See [Certifications](../guides/certifications.md).

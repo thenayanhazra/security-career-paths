@@ -945,8 +945,8 @@ def build_site(out_dir: Path) -> None:
         ("choosing-a-path", "Four questions and common misconceptions to pick a direction."),
         ("foundations", "Networking, Linux, Windows, scripting, cloud and home-lab basics."),
         ("first-role", "Side-door roles, CVs, communities and landing your first security job."),
-        ("interview-preparation", "Interview stages, prep checklist, 30 Q&As with model answers and common points of failure."),
-        ("interviews-and-portfolios", "What strong portfolios look like and sample interview questions by family."),
+        ("interview-preparation", "Interview stages, prep checklist, 40 Q&As with model answers and common points of failure."),
+        ("interviews-and-portfolios", "Portfolio rubrics, project README structure and high-signal project ideas by family."),
         ("employers-and-markets", "MSSPs, consultancies, in-house teams, vendors and regional hiring."),
         ("moving-between-paths", "Common lateral moves, what carries over and what to add."),
         ("senior-progression", "Advancing past mid-level into Staff+ IC or leadership tracks."),
@@ -1063,6 +1063,20 @@ def build_site(out_dir: Path) -> None:
                 f'<span class="pager-title">{html.escape(next_p["title"])}</span></a>'
             )
 
+        fam_slug = validator.github_slug(p["family"])
+        interview_cta = (
+            '<div class="path-interview-cta">'
+            "<div>"
+            f'<div class="qa-block-label">Interview practice · {html.escape(p["family"])}</div>'
+            f'<p>Test yourself on {html.escape(p["family"])} interview scenarios, model answers and common rejection traps.</p>'
+            "</div>"
+            '<div class="path-interview-cta-actions">'
+            f'<a class="btn btn-primary" href="../interviews.html?category={html.escape(fam_slug, quote=True)}">Practise {html.escape(p["family"])} Q&amp;As →</a>'
+            '<a class="btn btn-secondary" href="../guides/interview-preparation.html">Prep plan &amp; failure points</a>'
+            "</div>"
+            "</div>"
+        )
+
         body = f"""
         <div class="docs-layout">
           {sidebar}
@@ -1080,6 +1094,7 @@ def build_site(out_dir: Path) -> None:
               <span class="meta-pill">Coding: {html.escape(p["coding_label"])}</span>
             </div>
             {content_html}
+            {interview_cta}
             <div class="article-pager">{"".join(pager_parts)}</div>
           </article>
           {toc_html}
@@ -1671,8 +1686,8 @@ def check_built_site(out_dir: Path) -> list[str]:
     if interviews_json.exists():
         idata = json.loads(interviews_json.read_text(encoding="utf-8"))
         qs = idata.get("questions", [])
-        if len(qs) < 30:
-            errors.append(f"data/interviews.json: expected at least 30 questions, found {len(qs)}")
+        if len(qs) < 40:
+            errors.append(f"data/interviews.json: expected at least 40 questions, found {len(qs)}")
         valid_levels = {"Entry", "Mid", "Senior"}
         for q in qs:
             qid = q.get("id", "<unknown>")
@@ -1732,6 +1747,7 @@ def check_built_site(out_dir: Path) -> list[str]:
             if re.match(r"^(https?://|mailto:|javascript:)", href):
                 continue
             path_part, _, anchor = href.partition("#")
+            path_part = path_part.split("?", 1)[0]
             target = (hf.parent / path_part).resolve() if path_part else hf.resolve()
             if not target.exists():
                 errors.append(f"{hf.relative_to(out_dir)}: broken internal href '{href}'")

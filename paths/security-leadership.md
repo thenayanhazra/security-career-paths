@@ -70,6 +70,8 @@ You are ready to step into a security leadership role when you can:
 - Coach and develop people, delegate effectively and give direct, constructive feedback
 - Stay composed during a live incident while coordinating technical responders, legal counsel and senior leadership
 
+Practise leadership interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#leadership).
+
 ## Certifications
 
 Starting and building: build depth in your original path first; leadership certifications assume several years of experience. Advanced: CISM and CISSP are the most widely requested, and CCISO is aimed specifically at executives. See [Certifications](../guides/certifications.md).

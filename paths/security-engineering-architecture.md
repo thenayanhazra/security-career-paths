@@ -66,6 +66,8 @@ You are ready to interview for a security engineering or architecture role when 
 - Explain trade-offs between security, cost, latency and usability—and propose a safer alternative instead of a blunt "no"
 - Diagnose failures across operating systems, networking, TLS, identity and logging pipelines
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: Security+. Building: CySA+ and cloud security certifications. Advanced: CISSP, CompTIA SecurityX (formerly CASP+), Microsoft SC-100, SABSA. See [Certifications](../guides/certifications.md).

@@ -70,6 +70,8 @@ You are ready to interview for an application security role when you can:
 - Integrate SAST, SCA and secret scanning into CI/CD without flooding developers with false positives
 - Explain security risks in engineering terms and propose safe defaults that make secure code easy to write
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: Security+. Building: Burp Suite Certified Practitioner, GIAC GWEB, Certified DevSecOps Professional. Advanced: CSSLP, OSWE. See [Certifications](../guides/certifications.md).

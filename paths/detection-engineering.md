@@ -67,6 +67,8 @@ You are ready to interview for a detection engineering role when you can:
 - Diagnose why a simulated attack failed to trigger an alert (missing telemetry, broken parsing, wrong logic or alert suppression)
 - Balance detection coverage against alert fatigue and log-ingestion cost
 
+Practise Defend-family interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#defend).
+
 ## Certifications
 
 Starting: Security+. Building: CySA+, Certified CyberDefender, Microsoft SC-200. Advanced: GIAC GCDA or GCIA. A public GitHub repository of tested Sigma/YARA rules and write-ups often carries as much weight as any exam. See [Certifications](../guides/certifications.md).

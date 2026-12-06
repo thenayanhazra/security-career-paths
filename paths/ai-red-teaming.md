@@ -68,6 +68,8 @@ You are ready to interview for an AI red teaming role when you can:
 - Distinguish low-impact model quirks from real security failures that cross a trust boundary or compromise user data
 - Write clear, evidence-backed findings with realistic architectural mitigations rather than vague "improve the prompt" advice
 
+Practise AI security interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#ai-security).
+
 ## Certifications
 
 There is no established certification for this path yet. CompTIA SecAI+ covers the basics, an offensive security certification such as OSCP shows methodology, and GIAC GASAE covers AI-driven automation. A portfolio of findings matters most. See [Certifications](../guides/certifications.md).

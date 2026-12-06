@@ -66,6 +66,8 @@ You are ready to interview for a junior DFIR or incident response role when you 
 - Analyse a memory image or artefact collection using tools such as Volatility or Velociraptor
 - Communicate known facts, open questions and confidence levels cleanly under time pressure
 
+Practise Defend-family interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#defend).
+
 ## Certifications
 
 Starting: Security+. Building: GIAC GCIH, CySA+. Advanced: GIAC GCFA, GCFE, GNFA, and GREM for malware analysis. See [Certifications](../guides/certifications.md).

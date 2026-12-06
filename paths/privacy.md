@@ -65,6 +65,8 @@ You are ready to interview for a privacy role when you can:
 - Outline how to triage a personal data breach against statutory notification clocks and assess risk to individuals
 - Translate legal requirements into clear, practical guidance that product and engineering teams can actually implement
 
+Practise governance, risk and privacy interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#govern).
+
 ## Certifications
 
 Starting: CIPP/E or CIPP/US. Building: CIPM, CIPT. Advanced: CDPSE, FIP. See [Certifications](../guides/certifications.md).

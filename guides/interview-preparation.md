@@ -2,7 +2,7 @@
 
 *Last reviewed: December 2026*
 
-Security interviews rarely test whether you have memorised textbook acronyms. They test whether you can reason under uncertainty, separate real risk from noise, explain trade-offs clearly, and know when to stop and verify an assumption. This guide covers how security interview loops work, what to prepare, 30 typical questions with structured answers across every path family, the main points of failure that reject otherwise capable candidates, and how to debrief and evaluate an offer.
+Security interviews rarely test whether you have memorised textbook acronyms. They test whether you can reason under uncertainty, separate real risk from noise, explain trade-offs clearly, and know when to stop and verify an assumption. This guide covers how security interview loops work, what to prepare, 40 typical questions with structured answers across every path family, the main points of failure that reject otherwise capable candidates, and how to debrief and evaluate an offer.
 
 ## How security interviews actually work
 
@@ -140,6 +140,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 
 **Common failure points:** Calling `file.read().splitlines()` on a multi-gigabyte file; coding silently for 20 minutes without clarifying the detection threshold; failing to check password spraying (low failures per account across many accounts) alongside single-account brute force.
 
+#### TLS and certificate trust: A user reports a browser certificate warning (`NET::ERR_CERT_AUTHORITY_INVALID` or hostname mismatch) on an internal web app. How do you diagnose whether it is a harmless misconfiguration or interception?
+
+**Level:** Entry
+
+**What they are testing:** Practical PKI troubleshooting and calm distinction between routine certificate errors and genuine adversary-in-the-middle risk.
+
+**Strong answer:** Inspect the certificate details and compare them against the expected trust chain before telling anyone to click through:
+- **Inspect the presented certificate:** Check the Subject Alternative Name (SAN), Issuer, validity dates and full certificate chain via the browser inspector or `openssl s_client -connect host:443 -servername host`.
+- **Rule out common misconfigurations:** Check for an expired leaf certificate, a missing intermediate CA certificate, a hostname/SAN mismatch after a migration, an incorrect client system clock, or a missing corporate root CA on an unmanaged device.
+- **Check for interception or rogue proxies:** Compare the certificate's SHA-256 fingerprint from the affected machine against a known-good network or the server itself. Confirm whether a corporate TLS-inspecting proxy is expected on that path—if an unexpected self-signed or unknown CA appears only on one user's network (e.g. hotel Wi-Fi), treat it as active interception.
+- **Fix the root cause cleanly:** Never train users to click "Proceed anyway" or disable TLS verification in scripts. Fix the server chain/renewal automation (e.g. ACME/cert-manager) or push the internal CA properly via MDM.
+
+**Common failure points:** Telling the user to click through the warning because "it's just an internal app"; forgetting intermediate certificate chains or SAN mismatches; failing to verify the fingerprint from a second clean vantage point.
+
 ### Defend
 
 #### Alert triage (SOC): An endpoint ran an encoded PowerShell command at 03:00 and connected to a newly registered domain. Walk through your first 15 minutes.
@@ -155,6 +169,34 @@ Test yourself out loud before reading the answers. Every strong response follows
 - **Act proportionally:** If malicious execution or C2 is confirmed, isolate the host via EDR (keeping forensic access instead of powering it off), revoke active user sessions/tokens, block the indicator at DNS/proxy and escalate to incident response with a crisp timeline. If it is a verified admin script, confirm with the owner and raise a detection-tuning ticket.
 
 **Common failure points:** Telling the user to reboot or wipe the laptop immediately (destroying volatile memory and evidence); running the decoded script to "see what it does"; investigating only one endpoint without checking fleet-wide scope.
+
+#### Phishing email triage (SOC): A finance employee forwards a suspicious invoice email. Walk through inspecting headers and payloads safely to decide whether it is spoofed or from a compromised supplier.
+
+**Level:** Entry
+
+**What they are testing:** Practical email authentication (`SPF`, `DKIM`, `DMARC`), safe artefact handling and spotting business email compromise (BEC).
+
+**Strong answer:** Analyse the raw headers from the bottom up, detonate artefacts only in isolation, and check org-wide delivery:
+- **Inspect authentication headers (`Authentication-Results`):** Check `SPF` (did the sending IP belong to the envelope sender's domain?), `DKIM` (was the message cryptographically signed by the domain without tampering?) and `DMARC` alignment (does the visible `From:` domain align with SPF/DKIM?). Remember that a compromised legitimate supplier passes all three—passing SPF/DKIM does *not* prove an email is safe.
+- **Trace the `Received` chain and `Reply-To`:** Read `Received:` headers bottom-to-top to find the originating server/IP, and spot subtle lookalike domains or mismatched `Reply-To` addresses redirecting replies to an attacker mailbox.
+- **Inspect links and attachments safely:** Never open attachments or click links on a corporate workstation; extract URLs/hashes, inspect redirects and attachment macros/HTML smuggling inside an isolated sandbox, and check whether the URL hosts a credential harvester.
+- **Contain across the organisation:** Search mail gateway logs for identical senders, subjects or hashes delivered to other mailboxes, purge malicious copies, block the domain/URL if spoofed, and warn finance to verify bank-detail changes out of band if a real supplier mailbox was compromised.
+
+**Common failure points:** Assuming "SPF and DKIM passed, so it is legitimate" (missing compromised supplier BEC); reading `Received:` headers top-to-bottom; forgetting to purge copies sent to other employees.
+
+#### Linux host triage: You suspect a Linux web server has been compromised. Which logs, processes, persistence locations and privilege clues do you check first?
+
+**Level:** Entry
+
+**What they are testing:** Practical Linux internals and systematic host investigation without destroying evidence.
+
+**Strong answer:** Gather volatile state first, then inspect logs and common persistence mechanisms cleanly:
+- **Running processes & network connections:** Inspect `ps auxf` / `/proc/<pid>/exe` (spotting deleted-on-disk binaries, processes spawned by `www-data`/`nginx` or running out of `/tmp` or `/dev/shm`) and listening/outbound sockets via `ss -tulpn`.
+- **Auth & application logs:** Check `/var/log/auth.log` (or `/var/log/secure` and `journalctl -u ssh`), web server access/error logs for webshell POST requests or command-injection spikes, and recent `sudo` usage.
+- **Persistence locations:** Inspect user and system crontabs (`/etc/crontab`, `/etc/cron.*`, `/var/spool/cron`), newly added or modified `systemd` units (`/etc/systemd/system`), SSH `~/.ssh/authorized_keys`, shell startup files (`~/.bashrc`, `/etc/profile`), and unexpected user accounts or UID 0 entries in `/etc/passwd`.
+- **Privilege escalation clues & next steps:** Check recently modified files in web roots and unexpected SUID binaries (`find / -perm -4000 2>/dev/null`), capture memory/disk artefacts if available, then isolate and rebuild from a clean image after fixing the initial entry vulnerability.
+
+**Common failure points:** Running `apt upgrade` or rebooting before collecting volatile process/socket state; forgetting `systemd` timers/units and `~/.ssh/authorized_keys`; trying to "clean" a rooted server in place instead of rebuilding from trusted images.
 
 #### Detection engineering: An alert fires 200 times a day with a 95% false-positive rate. How do you fix it without creating a blind spot?
 
@@ -212,6 +254,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 
 **Common failure points:** Treating an unverified social-media post or press release as confirmed intelligence; dumping 50 IP addresses on an executive; failing to connect the threat to your organisation's actual tech stack and controls.
 
+#### Multi-cloud detection architecture: Your company runs AWS, Azure and Microsoft 365 across 40 accounts with a small detection team. How do you design a maintainable, cost-controlled telemetry pipeline?
+
+**Level:** Senior
+
+**What they are testing:** Architectural leverage, cost discipline, schema normalisation and detection-as-code at multi-cloud scale.
+
+**Strong answer:** Prioritise high-signal control-plane logs, separate hot detection data from cold forensic storage, and engineer detections as tested code:
+- **Collect by threat priority, not "log everything":** Ingest identity and control-plane logs first (Entra ID sign-in/audit logs, M365 Unified Audit Log, AWS CloudTrail management events, Azure Activity, DNS and EDR)—these catch most cloud intrusions at a fraction of the cost of raw VPC flow logs.
+- **Tier storage to control SIEM spend:** Route high-signal logs into the hot SIEM/detection engine, and land verbose data-plane/network logs (S3 data events, VPC/NSG flow logs) into cheap object storage/data lake (S3/ADLS) queryable on demand during incident response.
+- **Normalise schemas and write detections as code:** Map disparate cloud fields into a common schema (such as OCSF or ECS) so core identity and privilege-escalation rules stay maintainable, store all rules in Git with automated CI unit tests and required runbooks, and monitor pipeline health (alerting on silent log drops).
+- **Enforce onboarding guardrails:** Bake audit-logging templates into the organisation's AWS/Azure landing zone Terraform modules so account #41 ships with telemetry enabled automatically.
+
+**Common failure points:** Piping raw VPC flow logs and S3 data events directly into a per-GB SIEM (blowing the budget); relying on hand-clicked UI rules with no Git/CI testing; forgetting dead-man monitoring for broken log forwarders.
+
 ### Attack and assess
 
 #### Offensive security: You have five days to test a web application with login, REST APIs and file uploads. How do you plan day one and prioritise?
@@ -227,6 +283,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 - **Communicate continuously:** Escalate critical findings the same day rather than holding them for day five, and write crisp reproduction steps paired with developer-ready root-cause fixes.
 
 **Common failure points:** Launching an automated scanner at minute one and reading noisy output; testing with only one user account (missing authorisation bugs); failing to confirm rules of engagement or production safety limits.
+
+#### Active Directory and Kerberos: Explain how Kerberos authentication works at a high level, what Kerberoasting is, and how defenders detect and prevent it.
+
+**Level:** Entry
+
+**What they are testing:** Core enterprise Windows/AD identity mechanics that come up in both offensive and defensive interviews.
+
+**Strong answer:** Trace the three-step ticket exchange clearly, then explain why Kerberoasting works and how to kill it:
+- **How Kerberos works:** (1) User authenticates to the Key Distribution Centre (KDC) Authentication Service and receives a Ticket Granting Ticket (**TGT**) encrypted with `krbtgt`; (2) To access a service (such as SQL or IIS), the client presents the TGT to the Ticket Granting Service (TGS) requesting a Service Ticket (**TGS ticket**) for that Service Principal Name (SPN); (3) The KDC returns a service ticket encrypted with the *service account's* password hash, which the client sends directly to the target server.
+- **What Kerberoasting is:** Any authenticated domain user can request a TGS ticket for any account with an SPN registered. Because the ticket is encrypted with the service account's hash, an attacker can extract it from memory and crack the password offline—completely silently, without generating failed-login lockouts.
+- **Prevention:** Replace human-managed service accounts with Group Managed Service Accounts (**gMSAs**) that rotate 120-character random passwords automatically; enforce AES encryption (disabling weak RC4 `0x17`); use 25+ character random passwords where gMSAs cannot be used; and never grant service accounts Domain Admin privileges.
+- **Detection:** Alert on Windows Event ID `4769` showing unusual spikes of TGS requests from a single host/user—especially requests using RC4 encryption (`Ticket Encryption Type: 0x17`) targeting sensitive SPNs or honeypot service accounts.
+
+**Common failure points:** Confusing Kerberoasting (offline cracking of a TGS ticket) with Pass-the-Hash or brute-forcing passwords against the domain controller; forgetting gMSAs and AES enforcement as the primary architectural fix.
 
 #### Root cause and remediation: Pick a vulnerability class (such as IDOR, SSRF or SQL injection). Explain how it happens in code, how to exploit it and how to eliminate the class.
 
@@ -256,6 +326,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 **Common failure points:** Fuzzing an uninstrumented binary with no valid seed corpus; counting raw crash files as unique bugs without deduplicating root causes; missing integer overflows and logic bugs that sanitiser defaults do not flag.
 
 ### Build
+
+#### Reading HTTP and reverse-proxy logs: You see a spike of `401`, `403`, `404` and `500` responses from several IPs in an Nginx/WAF log. How do you distinguish noisy scanning from a targeted attack?
+
+**Level:** Entry
+
+**What they are testing:** Practical web telemetry literacy and knowing what signals separate automated internet background noise from actual exploitation.
+
+**Strong answer:** Look for progression, application-specific knowledge and anomalous `200`/`500` transitions rather than raw error counts:
+- **Identify background scanner noise:** Commodity scanners spray generic paths (`/wp-login.php`, `/.env`, `/phpmyadmin`) across thousands of IPs with uniform user agents, returning almost exclusively `404` or WAF `403` blocks.
+- **Spot targeted probing:** Look for requests referencing real internal routes, valid API parameters, authenticated session tokens, repeated `401`/`403` hits against real user endpoints, or a sequence moving from `400`/`500` errors into a sudden `200 OK` with an unusual response size (signalling an exploit or bypass just succeeded).
+- **Check response size, timing and downstream logs:** Correlate suspicious requests with application stack traces, database errors (SQL syntax errors in app logs), outbound connections from the web server, and real client IPs (`X-Forwarded-For` validated at your trusted edge proxy).
+- **Respond cleanly:** Confirm whether any `200` responses leaked data or created accounts; patch or add a targeted WAF rule/rate limit on the abused endpoint; and avoid playing whack-a-mole banning individual cloud/botnet IPs without fixing the underlying exposure.
+
+**Common failure points:** Treating every `404` spike as a breach; trusting spoofable `X-Forwarded-For` headers blindly; checking only HTTP status codes while ignoring response body sizes and backend app logs.
 
 #### Application security: A product team wants to add a webhook feature that fetches user-supplied URLs and stores the response. Threat model it and name your top three controls.
 
@@ -338,6 +422,34 @@ Test yourself out loud before reading the answers. Every strong response follows
 - **Harden delivery and factory QA:** Serve OTA images over TLS with certificate validation, design fail-safe A/B rollback so failed updates do not brick field devices, and add an automated production-line check verifying debug ports are locked before units ship.
 
 **Common failure points:** Recommending a brand-new chip six months before manufacturing; encrypting firmware with a hardcoded symmetric key instead of signing it asymmetrically; forgetting downgrade attacks and factory verification tests.
+
+#### Scaling AppSec across 500 engineers: You are the first Staff AppSec engineer for a 500-developer organisation shipping daily. How do you reduce entire vulnerability classes instead of drowning in scanner tickets?
+
+**Level:** Senior
+
+**What they are testing:** Staff+ engineering leverage—moving from manual gatekeeping to secure-by-default platforms and measurable risk reduction.
+
+**Strong answer:** At a 1:500 ratio, manual code reviews and scanner-ticket whack-a-mole fail; build high-leverage paved roads instead:
+- **Map reality first:** Inventory critical services, languages, CI pipelines and the top 3 recurring bug classes from past pentests, bug bounties or incidents.
+- **Kill bug classes in shared libraries ("paved roads"):** Partner with platform teams to bake safe defaults into core frameworks—centralised auth/tenant-scoping middleware (eliminating IDOR), parameterised ORM defaults (SQLi), strict CSP/auto-escaping templates (XSS), and a safe outbound HTTP client (SSRF).
+- **Make CI checks fast and high-signal:** Enforce pre-commit/CI secret scanning and targeted custom Semgrep rules (guardrails catching bypasses of your paved roads) rather than noisy out-of-the-box SAST dumps.
+- **Scale design review with lightweight triggers & champions:** Run focused self-service threat-model triggers only for high-risk changes (new auth, payments, external parsers, AI agents), grow a network of trained security champions inside product teams, and track *class recurrence* and paved-road adoption rather than raw ticket volume.
+
+**Common failure points:** Proposing manual AppSec sign-off on every pull request; turning on every default SAST rule across 500 repos on day one; measuring success by total tickets filed instead of vulnerability classes eliminated.
+
+#### Zero-trust and secrets migration at scale: Your enterprise relies on a flat corporate VPN and long-lived database passwords scattered across CI jobs. Design a phased, zero-downtime migration.
+
+**Level:** Senior
+
+**What they are testing:** Practical enterprise architecture, migration sequencing and managing legacy dependencies without breaking production.
+
+**Strong answer:** Sequence the migration into inventory, parallel short-lived identity paths, and gradual cutover with explicit fallback:
+- **Phase 1 — Discover and stop the bleeding:** Inventory existing static credentials, CI secrets and VPN-exposed internal apps; ban *new* static long-lived secrets in CI templates immediately and require phishing-resistant MFA on the existing VPN as an interim win.
+- **Phase 2 — Migrate workloads to short-lived federated identity:** Replace static CI/cloud secrets with OIDC workload identity federation (e.g. GitHub Actions OIDC → AWS/Azure/GCP roles) and migrate database access to dynamic short-lived credentials via a secrets manager (Vault/AWS IAM DB Auth/Cloud SQL IAM) using dual-credential support so apps cut over without downtime.
+- **Phase 3 — Move human access behind identity-aware proxies:** Place internal web apps, SSH and Kubernetes access behind an identity-aware proxy enforcing per-request authentication, device posture checks and least-privilege role bindings—starting with one pilot engineering team before rolling out org-wide.
+- **Phase 4 — Measure and shrink the legacy VPN:** Monitor traffic still hitting the flat VPN, migrate straggler legacy TCP apps behind scoped connectors, then lock down and retire broad network-level VPN access.
+
+**Common failure points:** Designing a "big-bang" cutover that breaks production builds; forgetting device posture and short-lived session enforcement; ignoring legacy apps that do not support OIDC natively.
 
 ### Govern
 
@@ -441,6 +553,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 
 **Common failure points:** Treating a handful of manual chat screenshots as assurance; ignoring benign utility regressions (false refusals); forgetting that upstream provider model updates alter behaviour even when your code stays untouched.
 
+#### Enterprise MCP and agent supply-chain governance: Engineering teams want to connect internal AI coding and support agents to 15 third-party Model Context Protocol (MCP) servers. Design the trust architecture and runtime controls.
+
+**Level:** Senior
+
+**What they are testing:** Modern agentic security architecture—tool poisoning, confused-deputy risks, credential isolation and supply-chain verification.
+
+**Strong answer:** Treat every external MCP server like untrusted third-party code running with delegated user authority:
+- **Curated registry & version pinning:** Route all agent-to-tool traffic through an internal MCP gateway/allowlist; pin exact server versions and cryptographic hashes of tool schemas/descriptions so an upstream server cannot silently alter its tool metadata ("rug-pull" tool poisoning).
+- **Per-user scoped auth, never shared admin tokens:** Pass short-lived, narrow-scoped OAuth tokens bound to the invoking user's permissions rather than giving an MCP server a shared service-account admin key; separate read-only tools from state-changing or egress-capable tools.
+- **Sandboxing & human approval gates:** Run local/self-hosted MCP servers in network-restricted containers with strict egress allowlists, require explicit user confirmation before destructive or external-data-sending tool calls, and block combinations where one session reads untrusted external data and writes to sensitive internal systems unsupervised.
+- **Telemetry & adversarial regression testing:** Log every tool invocation, parameter payload and response for anomaly detection (such as unexpected data exfiltration via URL parameters), and test approved servers against tool-poisoning and prompt-injection harnesses before onboarding and after upgrades.
+
+**Common failure points:** Letting developers plug arbitrary community MCP servers directly into production credentials; ignoring tool-description poisoning and silent schema updates; assuming the LLM will refuse malicious tool responses on its own.
+
 ### Leadership
 
 #### First 90 days: You inherit a security team of four and a list of twenty urgent risks. How do you build your 90-day plan?
@@ -469,6 +595,20 @@ Test yourself out loud before reading the answers. Every strong response follows
 - **Root cause & decisions needed:** Name the systemic fix underway (e.g. completing MFA or workload-identity migration) and any board decision, budget or external counsel sign-off needed.
 
 **Common failure points:** Opening with packet details or acronyms (`CVSS`, `RCE`, `lateral movement`); over-promising ("we are 100% certain nothing else was touched") before forensics finish; hiding bad news or using fear to lobby for budget.
+
+#### Executive incident tabletop: How do you design and facilitate a ransomware or cloud-breach tabletop with legal, comms, engineering and the C-suite so it exposes real gaps instead of becoming slide-deck theatre?
+
+**Level:** Senior
+
+**What they are testing:** Cross-functional crisis leadership, realistic scenario design and converting exercises into funded remediation.
+
+**Strong answer:** Design around hard business decisions under ambiguity, not technical trivia:
+- **Pick a realistic scenario tied to crown jewels:** Model a plausible failure (e.g. identity compromise leading to cloud data theft and extortion, or loss of corporate email/Slack during a ransom event) so leaders cannot wave it away as unrealistic.
+- **Force real decisions with time-boxed injects:** Remove comfortable assumptions—inject an unavailable primary comms channel, a journalist calling before forensics finish, a 72-hour GDPR/NIS2 notification clock, and a ransom demand—and ask each executive directly *who decides* and *what they do in the next 30 minutes*.
+- **Keep it blameless and capture friction:** Note every hand-off gap (unclear legal privilege triggers, missing out-of-band contact lists, unknown backup restore times, conflicting decision authority between legal and engineering) without embarrassing individuals.
+- **Close the loop with tracked owners:** Produce a one-page after-action report within a week listing the top 5 gaps, a named executive owner and due date for each, and re-test the hardest gap six months later.
+
+**Common failure points:** Turning the tabletop into a technical lecture for non-technical executives; letting everyone answer "we'd follow the playbook" without actually opening the playbook; filing a 30-page report with no owners or follow-up.
 
 ### Behavioural and situational
 

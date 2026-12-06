@@ -1,12 +1,12 @@
 # Interviews and portfolios
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
-Most candidates who reach an interview already have similar CVs. What separates the people who get offers is clear evidence of practical work and the ability to reason aloud through unfamiliar problems. This guide covers what makes a portfolio stand out and what interviews actually test across each family of paths.
+Most candidates who reach an interview already have similar CVs. What separates the people who get offers is **clear evidence of practical work**—a small, legible portfolio you can explain deeply in an interview. This guide focuses on what makes a portfolio stand out across every path family. For interview stages, a two-week prep plan, 40 model answers and common points of failure, see [Interview preparation](interview-preparation.md).
 
 ## What makes a strong portfolio
 
-Hiring managers rarely spend more than five minutes looking at a candidate's GitHub or blog before an interview. A small number of complete, well-explained projects beats a long list of half-finished tutorials.
+Hiring managers rarely spend more than five minutes looking at a candidate's GitHub or blog before an interview. Two or three complete, well-explained projects beat ten half-finished tutorials.
 
 | Weak portfolio item | Strong portfolio item |
 |---|---|
@@ -15,65 +15,47 @@ Hiring managers rarely spend more than five minutes looking at a candidate's Git
 | "Built a home lab" with no details | An architecture diagram, what telemetry you collected, one attack you simulated, and the detection rule or control change that followed |
 | A generic policy copied from a template | A policy or risk assessment tailored to a realistic company, explicitly stating trade-offs and what you chose not to require |
 
-Every project should answer three questions in its first paragraph: **what problem it solves, how you tested it, and what you would improve next.**
+Every project README should answer four questions in its first screen:
+
+1. **What problem or risk it addresses** (one or two plain sentences)
+2. **Architecture or methodology** (a short diagram, data flow or threat model)
+3. **How you tested and verified it** (reproducible commands, sample output, attack simulation or review criteria)
+4. **Known limitations and what you would improve next** (honest trade-offs signal senior judgement)
+
+## Concrete portfolio ideas by family
+
+| Family | High-signal portfolio projects |
+|---|---|
+| **Defend** | Home lab architecture + 5 tested Sigma/KQL detections mapped to MITRE ATT&CK with false-positive notes; an incident investigation write-up from public telemetry (`botsv3`, pcap or Velociraptor); a risk-based CVE prioritisation workbook using KEV/EPSS |
+| **Attack and assess** | Clean, anonymised penetration-test report sample against a local vulnerable app (`OWASP Juice Shop`, `crAPI`); a responsible disclosure or reproduced-CVE root-cause analysis; a small fuzzing harness with crash triage notes |
+| **Build** | A reusable Terraform landing zone with least-privilege IAM, logging and policy-as-code checks; a threat model + fixed pull request for an open-source app; a local Keycloak OIDC/PKCE lab; an emulated `OWASP IoTGoat` firmware analysis report |
+| **Govern** | A realistic DPIA for an AI-assisted customer workflow; an ISO 27001 / NIST CSF 2.0 control-evidence matrix for a fictional SaaS startup; a role-specific finance payment-fraud tabletop kit with behaviour metrics |
+| **AI security** | An automated `promptfoo` or `Inspect` regression evaluation suite measuring attack success rate and false refusals on a sample agent; a threat model and least-privilege redesign for an MCP tool server |
+| **Leadership** | A one-page board briefing on a hypothetical major incident; a 90-day risk-and-resource roadmap for an inherited four-person security team |
 
 ## Sample interview questions by family
 
-You will rarely be asked to recite definitions from memory. Expect open-ended scenarios where the interviewer wants to see how you structure a problem, what questions you ask, and where you stop to verify assumptions. For full model answers, a two-week preparation plan and common points of failure across every stage, see [Interview preparation](interview-preparation.md).
+Rather than reciting definitions, expect open-ended scenarios where interviewers test how you scope a problem, weigh trade-offs and close with a mitigation or decision. Jump straight to the full question bank with structured model answers and common failure points in [Interview preparation](interview-preparation.md#typical-interview-questions-and-strong-answers):
 
-### Defend (SOC, detection engineering, vulnerability management, DFIR, CTI)
-
-- **Alert triage:** "A workstation ran an encoded PowerShell command at 03:00 that reached out to a newly registered domain. Walk through your first fifteen minutes."
-- **Detection design:** "An alert fires 200 times a day with a 95% false-positive rate. How do you investigate and fix it without creating a blind spot?"
-- **Prioritisation:** "A critical CVE with CVSS 9.8 is announced on Friday afternoon affecting 400 servers. How do you decide what gets patched tonight versus next month?"
-- **Forensics and intelligence:** "How would you verify whether an attacker moved laterally from a compromised laptop, and how would you express your confidence to an executive?"
-
-### Attack and assess (offensive security, vulnerability research)
-
-- **Methodology:** "You are testing a web application with a login page, an API and a file upload feature. How do you plan your first day?"
-- **Impact over trivia:** "You find a low-severity misconfiguration and a subtle authorisation bug. How do you explain the difference in risk to a non-technical client?"
-- **Root cause:** "Pick a vulnerability class you know well (such as SSRF, IDOR or a heap overflow). Explain how it happens in code, how to exploit it and how to eliminate the class."
-
-### Build (AppSec, cloud, security engineering, IAM, OT, hardware and IoT)
-
-- **Threat modelling:** "A team wants to add a webhook feature that fetches user-supplied URLs and stores the response. Walk through the threats and the three controls you would ask for first."
-- **Cloud and identity:** "How does a cloud provider decide whether an API call is allowed? Walk through a compromise starting from a leaked access key."
-- **Trade-offs:** "Engineers say your proposed security control will double deployment time. How do you respond?"
-- **OT and safety:** "Why can you not run an active vulnerability scanner across a live factory network, and what do you do instead?"
-- **Hardware and firmware:** "A consumer IoT product is six months from manufacturing and still has an unlocked UART console and unsigned firmware updates. How do you design a pragmatic secure boot and update mechanism within the chip's memory and cost limits?"
-
-### Govern (GRC, privacy, security awareness, AI governance)
-
-- **Evidence over paper:** "A team claims they run quarterly access reviews. What evidence would you ask for to be confident the control actually works?"
-- **Risk decisions:** "A critical vendor refuses to fix a medium-severity finding before a product launch. How do you frame the decision for leadership?"
-- **Privacy and AI:** "A product team wants to feed customer support tickets into a third-party LLM to summarise trends. What questions do you ask before approving it?"
-- **Human risk and learning:** "Phishing click rates are down after an annual slide deck, yet finance staff still bypass payment checks when rushed. How do you redesign the programme and measure real behaviour change without shaming individuals?"
-
-### AI security (AI security engineering, AI red teaming)
-
-- **Trust boundaries:** "An internal agent reads customer emails and has permission to issue refunds. Show how indirect prompt injection could abuse it, and redesign the workflow so the model's mistake cannot cause harm."
-- **Measurement:** "You changed a system prompt and tried five attacks that failed. Is that enough evidence to ship? What would you build instead?"
-
-### Leadership
-
-- **Prioritisation:** "You inherit a team of four and a list of twenty urgent risks. How do you build your first 90-day plan?"
-- **Communication:** "Explain a major vulnerability or incident to a board in three minutes without jargon or fear-mongering."
+- **[Universal fundamentals & live scripting](interview-preparation.md#universal-fundamentals):** HTTPS/TLS end to end, AuthN/AuthZ/audit, applied crypto & Argon2id, CVSS vs risk, 5 GB auth-log scripting, and TLS certificate errors.
+- **[Defend](interview-preparation.md#defend):** encoded PowerShell triage, phishing header/BEC analysis, Linux host triage, 95% false-positive alert tuning, Friday CVSS 9.8 triage, lateral-movement containment, CTI confidence briefing, and multi-cloud telemetry architecture.
+- **[Attack and assess](interview-preparation.md#attack-and-assess):** 5-day web/API pentest scoping, Active Directory/Kerberoasting, root-cause elimination (IDOR/SSRF/SQLi), and C parser fuzzing & triage.
+- **[Build](interview-preparation.md#build):** HTTP/WAF log triage, webhook SSRF threat modelling, cloud IAM evaluation & leaked keys, deployment-speed pushback, OAuth/OIDC/PKCE & NHIs, OT safety constraints, IoT secure boot, scaling AppSec across 500 engineers, and zero-trust/secrets migration.
+- **[Govern](interview-preparation.md#govern):** verifying quarterly access reviews, vendor risk decisions before launch, LLM privacy/DPIA review, redesigning human-risk programmes, and shadow AI governance (EU AI Act / ISO 42001).
+- **[AI security](interview-preparation.md#ai-security):** indirect prompt injection on a refund agent, automated AI red-team evaluation harnesses, and enterprise MCP server supply-chain governance.
+- **[Leadership & behavioural](interview-preparation.md#leadership):** first 90-day plan, three-minute board incident brief, executive ransomware tabletops, owning security mistakes, and resolving engineering disagreements.
 
 ## Handling take-home exercises and live scenarios
 
-- **Clarify scope early.** In both live scenarios and take-home tasks, ask what assumptions you may make (company size, cloud provider, budget, regulatory context). Asking sensible questions is a positive signal.
-- **Think out loud.** Interviewers cannot grade silence. State your hypothesis, what data you would check to confirm or falsify it, and what you would do next.
-- **Never bluff.** Saying "I have not used that specific tool, but based on how similar tools work I would check X" is far stronger than guessing.
-- **Close with the fix or decision.** Candidates often stop once they spot the flaw. Explaining the mitigation, detection or business decision is what distinguishes strong performers.
+- **Clarify scope and rules early:** confirm assumptions, allowed tools (including AI policy) and target audience before starting.
+- **Think out loud and never bluff:** state hypotheses, what evidence confirms or falsifies them, and say *"I don't know, here is how I would verify"* rather than guessing.
+- **Close with the fix or decision:** stopping at the bug or alert leaves half the job undone—always finish with containment, detection, root-cause remediation or business risk framing.
+
+For full stage-by-stage tactics and the 17 most common rejection traps, see [Points of failure](interview-preparation.md#points-of-failure-why-strong-candidates-get-rejected) and [Handling take-home exercises, live labs and closing questions](interview-preparation.md#handling-take-home-exercises-live-labs-and-closing-questions).
 
 ## Questions worth asking the interviewer
 
-Interviews go both ways. Useful questions that reveal how a team actually works:
-
-- What does a normal week look like compared with a bad week?
-- What is the balance between reactive work (tickets, alerts, audits) and proactive improvement?
-- How does security work with engineering or IT when there is a disagreement?
-- What would someone in this role need to achieve in their first six months to be considered successful?
+Treat interviews as two-way due diligence. Ask about normal vs bad weeks, how security-vs-engineering disagreements are resolved, the split between reactive tickets and proactive engineering, and what success looks like at six months. See [High-signal questions and team red flags](interview-preparation.md#high-signal-questions-to-ask-your-interviewers) and [After the interview: debriefing and evaluating an offer](interview-preparation.md#after-the-interview-debriefing-and-evaluating-an-offer).
 
 ---
 

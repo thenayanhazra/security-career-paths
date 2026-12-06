@@ -73,6 +73,8 @@ You are ready to interview for an AI security engineering role when you can:
 - Audit an MCP server or plugin integration for tool poisoning, excessive permissions and data exfiltration paths
 - Write repeatable automated security evaluations in CI that measure defence effectiveness rather than relying on manual spot checks
 
+Practise AI security interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#ai-security).
+
 ## Certifications
 
 Building: CompTIA SecAI+, CAISP. Advanced: GIAC GAIPS, GASAE. These are all new; a portfolio of work carries more weight for now. See [Certifications](../guides/certifications.md).

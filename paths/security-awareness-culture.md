@@ -70,6 +70,8 @@ You are ready to interview for an entry-level security education or awareness ro
 - Explain how you would protect learner privacy and make reporting a mistake feel safe and useful
 - Identify a security or process change that should accompany training when training alone cannot address the risk
 
+Practise governance, risk and privacy interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#govern).
+
 ## Certifications
 
 There is no widely used certification ladder for this path. Build security fundamentals and demonstrate instructional design, communication and evaluation skills. Employers may value teaching or learning-design experience; check the requirements for the specific role. See [Certifications](../guides/certifications.md).
