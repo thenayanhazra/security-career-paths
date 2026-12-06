@@ -66,6 +66,8 @@ You are ready to interview for an OT security role when you can:
 - Read an industrial protocol capture (such as Modbus TCP) and identify unexpected write or configuration commands
 - Propose practical compensating controls when an end-of-life industrial controller cannot be patched
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: Security+. Building: GIAC GICSP, ISA/IEC 62443 certificates. Advanced: GIAC GRID. See [Certifications](../guides/certifications.md).

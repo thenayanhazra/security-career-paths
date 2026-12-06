@@ -66,6 +66,8 @@ You are ready to interview for an IAM role when you can:
 - Explain why phishing-resistant MFA (passkeys / FIDO2) beats SMS or push-notification prompts
 - Describe how to inventory, scope and rotate non-human identities such as service accounts, API keys and workload credentials
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: Microsoft SC-900. Building: Microsoft SC-300, Okta certifications. Advanced: CIDPRO, CISSP. See [Certifications](../guides/certifications.md).

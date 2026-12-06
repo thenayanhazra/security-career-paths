@@ -65,6 +65,8 @@ You are ready to interview for a threat intelligence role when you can:
 - Explain the intelligence lifecycle and how to gather requirements from SOC, vulnerability management and leadership stakeholders
 - Share two or three polished public writing samples showing disciplined sourcing and clear analytical reasoning
 
+Practise Defend-family interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#defend).
+
 ## Certifications
 
 Starting: Security+. Building and advanced: GIAC GCTI. A public portfolio of analysis carries as much weight. See [Certifications](../guides/certifications.md).

@@ -1958,6 +1958,35 @@ select:focus-visible {
   color: var(--ink-secondary);
 }
 
+/* Contextual Interview Prep CTA on Path pages */
+.path-interview-cta {
+  margin-top: 32px;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.path-interview-cta p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+}
+
+.path-interview-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.path-interview-cta-actions a {
+  text-decoration: none;
+}
+
 /* 404 page */
 .not-found-box {
   max-width: 620px;
@@ -1976,6 +2005,7 @@ select:focus-visible {
   .mobile-nav-drawer,
   .toc,
   .article-pager,
+  .path-interview-cta,
   .site-footer,
   .search-backdrop,
   .skip-link,

@@ -68,6 +68,8 @@ You are ready to interview for a junior offensive security role when you can:
 - Produce a crisp penetration-test report sample with an executive summary, reproduction steps and practical remediation advice
 - Respect scope, rules of engagement and safe testing practices without prompting
 
+Practise offensive and assessment interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#attack-and-assess).
+
 ## Certifications
 
 Starting: eJPT, PenTest+. Building: PNPT, OSCP, Burp Suite Certified Practitioner, CRTO. Advanced: OSEP, OSWE, GIAC GPEN, GXPN. See [Certifications](../guides/certifications.md).

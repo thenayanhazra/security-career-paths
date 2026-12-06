@@ -69,6 +69,8 @@ You are ready to interview for a hardware, IoT or embedded security role when yo
 - Describe how physical debug interfaces (UART, JTAG, SWD) and external flash chips are abused in the field and how to lock them down in production
 - Threat model a connected device end to end—hardware, firmware, local radio, mobile companion app and cloud backend—and propose pragmatic engineering fixes
 
+Practise security engineering and build interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#build).
+
 ## Certifications
 
 Starting: Security+. Building and advanced: there is no widely used certification ladder for this path; published firmware analyses, hardware write-ups and open-source tooling carry far more weight. See [Certifications](../guides/certifications.md).

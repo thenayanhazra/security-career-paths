@@ -65,6 +65,8 @@ You are ready to interview for an entry-level SOC role when you can:
 - Read Windows Event Logs, Linux auth logs and basic packet captures without guessing
 - Write concise, structured handover notes that let the next analyst pick up a case immediately
 
+Practise Defend-family interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#defend).
+
 ## Certifications
 
 Starting: Security+. Building: CySA+, Blue Team Level 1, Certified CyberDefender, Microsoft SC-200. Advanced: GIAC GCIA or GCDA. See [Certifications](../guides/certifications.md).

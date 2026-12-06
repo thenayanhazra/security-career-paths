@@ -69,6 +69,8 @@ You are ready to interview for an AI governance and assurance role when you can:
 - Design a lightweight intake and vendor-review workflow that enables safe adoption instead of blocking every request
 - Brief senior stakeholders on AI risks, regulatory obligations and key risk indicators in one page of plain language
 
+Practise AI security interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#ai-security).
+
 ## Certifications
 
 Building: IAPP AIGP. Advanced: ISACA AAISM (for security managers holding CISM or CISSP), AAIA (for auditors) and AAIR (for risk professionals). ISC2 announced an AI security certification in July 2026, expected to pilot in late 2026. See [Certifications](../guides/certifications.md).

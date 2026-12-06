@@ -69,6 +69,8 @@ You are ready to interview for an entry-level GRC role when you can:
 - Compare two major frameworks (such as NIST CSF 2.0, ISO/IEC 27001 and SOC 2) and explain how a single control satisfies multiple requirements
 - Write a concise, jargon-free risk summary that helps a non-technical manager make a clear decision
 
+Practise governance, risk and privacy interview scenarios and review common rejection traps in [Interview preparation](../guides/interview-preparation.md#govern).
+
 ## Certifications
 
 Starting: Security+ or CC. Building: ISO/IEC 27001 Lead Implementer or Lead Auditor, CGRC. Advanced: CISA, CRISC, CISM, CISSP. See [Certifications](../guides/certifications.md).

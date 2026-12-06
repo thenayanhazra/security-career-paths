@@ -50,7 +50,7 @@ Expect three kinds of question:
 2. **Scenarios:** "You see this alert. What do you do?" They are testing your reasoning more than whether you reach the right answer. Talk through it out loud.
 3. **Motivation:** why security, why this path, what you have built. Your projects answer this.
 
-Saying "I don't know, but here is how I would find out" is a good answer. Bluffing is a bad one. For a full preparation plan, 30 sample questions with model answers and common points of failure, see [Interview preparation](interview-preparation.md) and [Interviews and portfolios](interviews-and-portfolios.md).
+Saying "I don't know, but here is how I would find out" is a good answer. Bluffing is a bad one. For a full preparation plan, 40 sample questions with model answers and common points of failure, see [Interview preparation](interview-preparation.md) and [Interviews and portfolios](interviews-and-portfolios.md).
 
 ## Communities
 
