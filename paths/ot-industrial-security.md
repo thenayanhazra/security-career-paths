@@ -1,6 +1,6 @@
 # OT and industrial security
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Protect the systems that run factories, power grids, water treatment, transport and buildings, where a security failure can cause physical harm.
 

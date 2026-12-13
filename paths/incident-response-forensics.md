@@ -1,6 +1,6 @@
 # Incident response and digital forensics
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Work out what happened, stop it spreading, recover, and make sure it does not happen the same way again.
 

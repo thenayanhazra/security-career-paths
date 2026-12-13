@@ -1,6 +1,6 @@
 # Getting your first role
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 The hardest job to get in security is the first one. Entry-level postings often ask for experience, and many people apply for months. These are the things that consistently shorten that wait.
 

@@ -25,7 +25,7 @@ We pledge to treat every contributor and reader with respect, regardless of expe
 
 Maintainers may edit, hide or remove comments, issues, discussions or pull requests that violate this Code of Conduct, and may temporarily or permanently ban repeat offenders from the repository.
 
-If you see behaviour that violates these standards, please contact the repository maintainer directly through their [GitHub profile](https://github.com/thenayanhazra) or open a private report if available. All reports will be reviewed fairly and confidentially.
+If you see behaviour that violates these standards, please contact the repository maintainer directly via [thenayanhazra.com](https://thenayanhazra.com) or through their [GitHub profile](https://github.com/thenayanhazra). All reports will be reviewed fairly and confidentially.
 
 ## Attribution
 

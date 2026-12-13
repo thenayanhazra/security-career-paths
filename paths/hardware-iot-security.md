@@ -1,6 +1,6 @@
 # Hardware, IoT and embedded security
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Secure connected devices, firmware, chips and wireless interfaces—from consumer IoT to vehicles and medical devices.
 

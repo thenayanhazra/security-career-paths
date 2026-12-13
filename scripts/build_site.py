@@ -21,6 +21,7 @@ import validate as validator  # noqa: E402
 
 REPO_URL = "https://github.com/thenayanhazra/security-career-paths"
 SITE_BASE_URL = "https://thenayanhazra.github.io/security-career-paths/"
+SITE_ROOT_PATH = "/security-career-paths/"
 FAMILY_ORDER = [
     "Defend",
     "Attack and assess",
@@ -53,6 +54,22 @@ CODING_LEVEL_MAP = [
 ]
 
 
+def latest_reviewed_label(records: list[dict]) -> str:
+    """Return the latest 'Month YYYY' review date across parsed path/guide records."""
+    best: tuple[int, int, str] = (0, 0, "")
+    for rec in records:
+        raw = rec.get("last_reviewed", "")
+        m = re.match(r"([A-Za-z]+)\s+(\d{4})\b", raw)
+        if not m:
+            continue
+        month_name = m.group(1)
+        month_num = validator.MONTH_INDEX.get(month_name.lower())
+        year_num = int(m.group(2))
+        if month_num and (year_num, month_num) > (best[0], best[1]):
+            best = (year_num, month_num, f"{month_name.capitalize()} {year_num}")
+    return best[2] or "December 2026"
+
+
 def strip_md_inline(text: str) -> str:
     """Strip inline Markdown formatting to plain text."""
     s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
@@ -73,10 +90,8 @@ def rewrite_link_target(target: str, source_rel: Path) -> str:
     except ValueError:
         return target
 
-    if rel_from_root.name == "LICENSE":
-        return f"{REPO_URL}/blob/main/LICENSE"
-    if rel_from_root.name == "CONTRIBUTING.md":
-        return f"{REPO_URL}/blob/main/CONTRIBUTING.md"
+    if rel_from_root.name in {"LICENSE", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "CHANGELOG.md"}:
+        return f"{REPO_URL}/blob/main/{rel_from_root.name}"
 
     if rel_from_root == Path("README.md"):
         dest_rel = Path("index.html")
@@ -1224,10 +1239,12 @@ def build_site(out_dir: Path) -> None:
         for g in guides_data
     )
 
+    latest_updated = latest_reviewed_label([*paths_data, *guides_data])
+
     home_body = f"""
     <div class="page-shell">
       <section class="hero">
-        <p class="hero-eyebrow">Open reference · Updated December 2026</p>
+        <p class="hero-eyebrow">Open reference · Updated {html.escape(latest_updated)}</p>
         <h1>A clear map of careers in security and AI security.</h1>
         <p class="hero-lead">
           Security is not one job. A detection engineer, a penetration tester, a privacy specialist and an AI red-teamer share a field and little else. Compare all {len(paths_data)} paths side by side—what the work involves, honest trade-offs, how people get in, and where to learn, mostly for free.
@@ -1420,7 +1437,7 @@ def build_site(out_dir: Path) -> None:
     certs_body = f"""
     <div class="page-shell">
       <div class="tool-header">
-        <p class="hero-eyebrow">Updated November 2026</p>
+        <p class="hero-eyebrow">Updated {html.escape(latest_updated)}</p>
         <h1>Certifications Explorer</h1>
         <p>Filter certifications across all {len(paths_data)} paths by keyword, path family or experience level. One entry-level certification helps get past screening; hands-on work gets you hired.</p>
       </div>
@@ -1599,8 +1616,8 @@ def build_site(out_dir: Path) -> None:
         encoding="utf-8",
     )
 
-    # 10. Render branded 404.html for GitHub Pages
-    not_found_body = """
+    # 10. Render branded 404.html for GitHub Pages (root-absolute links so nested 404s load cleanly)
+    not_found_body = f"""
     <div class="page-shell">
       <div class="not-found-box">
         <p class="hero-eyebrow">404 · Page not found</p>
@@ -1609,9 +1626,9 @@ def build_site(out_dir: Path) -> None:
           The link may have moved or been typed incorrectly. Use search or jump straight to one of the main sections below.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="index.html">Back to Overview</a>
+          <a class="btn btn-primary" href="{SITE_ROOT_PATH}index.html">Back to Overview</a>
           <button class="btn btn-secondary" type="button" data-open-search>Search site (/)</button>
-          <a class="btn btn-secondary" href="finder.html">Path Finder</a>
+          <a class="btn btn-secondary" href="{SITE_ROOT_PATH}finder.html">Path Finder</a>
         </div>
       </div>
     </div>
@@ -1620,7 +1637,7 @@ def build_site(out_dir: Path) -> None:
         render_shell(
             title="Page not found",
             description="The requested page could not be found on Security Career Paths.",
-            site_root="./",
+            site_root=SITE_ROOT_PATH,
             active_nav="",
             body_html=not_found_body,
             canonical_path="404.html",
@@ -1663,6 +1680,22 @@ def check_built_site(out_dir: Path) -> list[str]:
         if not (out_dir / req_file).exists():
             errors.append(f"Missing required site asset/file: {req_file}")
 
+    # Verify 404.html uses root-absolute /security-career-paths/ for site_root, assets and links
+    not_found_file = out_dir / "404.html"
+    if not_found_file.exists():
+        nf_text = not_found_file.read_text(encoding="utf-8")
+        if f'<meta name="site-root" content="{SITE_ROOT_PATH}">' not in nf_text:
+            errors.append(f"404.html: expected root-absolute site-root '{SITE_ROOT_PATH}'")
+        if f'href="{SITE_ROOT_PATH}assets/styles.css"' not in nf_text:
+            errors.append(f"404.html: expected root-absolute stylesheet '{SITE_ROOT_PATH}assets/styles.css'")
+        if f'src="{SITE_ROOT_PATH}assets/app.js"' not in nf_text:
+            errors.append(f"404.html: expected root-absolute script '{SITE_ROOT_PATH}assets/app.js'")
+        for href in re.findall(r'href="([^"]+)"', nf_text):
+            if re.match(r"^(https?://|mailto:|javascript:|#)", href):
+                continue
+            if not href.startswith(SITE_ROOT_PATH):
+                errors.append(f"404.html: non-root-absolute href '{href}' (expected prefix '{SITE_ROOT_PATH}')")
+
     # Verify every CSS custom property referenced via var(--...) is defined in styles.css
     css_file = out_dir / "assets" / "styles.css"
     if css_file.exists():
@@ -1682,9 +1715,11 @@ def check_built_site(out_dir: Path) -> list[str]:
             errors.append(f"Empty JSON dataset: {jp}")
 
     # Verify interviews.json completeness
+    valid_interview_categories: set[str] = set()
     interviews_json = out_dir / "data" / "interviews.json"
     if interviews_json.exists():
         idata = json.loads(interviews_json.read_text(encoding="utf-8"))
+        valid_interview_categories = {c.get("slug", "") for c in idata.get("categories", []) if c.get("slug")}
         qs = idata.get("questions", [])
         if len(qs) < 40:
             errors.append(f"data/interviews.json: expected at least 40 questions, found {len(qs)}")
@@ -1747,8 +1782,14 @@ def check_built_site(out_dir: Path) -> list[str]:
             if re.match(r"^(https?://|mailto:|javascript:)", href):
                 continue
             path_part, _, anchor = href.partition("#")
-            path_part = path_part.split("?", 1)[0]
-            target = (hf.parent / path_part).resolve() if path_part else hf.resolve()
+            path_part, _, query_part = path_part.partition("?")
+            if path_part.startswith(SITE_ROOT_PATH):
+                target = (out_dir / path_part[len(SITE_ROOT_PATH) :]).resolve()
+            elif path_part.startswith("/"):
+                errors.append(f"{hf.relative_to(out_dir)}: unexpected root-absolute href '{href}'")
+                continue
+            else:
+                target = (hf.parent / path_part).resolve() if path_part else hf.resolve()
             if not target.exists():
                 errors.append(f"{hf.relative_to(out_dir)}: broken internal href '{href}'")
                 continue
@@ -1756,6 +1797,12 @@ def check_built_site(out_dir: Path) -> list[str]:
                 ids = id_cache.get(target, set())
                 if anchor not in ids:
                     errors.append(f"{hf.relative_to(out_dir)}: missing anchor '#{anchor}' in '{href}'")
+            if target.name == "interviews.html" and query_part and valid_interview_categories:
+                cat_match = re.search(r"(?:^|&)category=([^&]+)", query_part)
+                if cat_match and cat_match.group(1) not in valid_interview_categories:
+                    errors.append(
+                        f"{hf.relative_to(out_dir)}: unknown interviews.html category '{cat_match.group(1)}' in '{href}'"
+                    )
 
     # Verify all search-index URLs and anchors resolve inside built HTML files
     search_json = out_dir / "data" / "search-index.json"
@@ -1785,7 +1832,11 @@ def main() -> int:
 
     html_count = len(list(out_dir.rglob("*.html")))
     json_count = len(list((out_dir / "data").glob("*.json")))
-    print(f"Built static site in {out_dir.relative_to(ROOT)}: {html_count} HTML pages, {json_count} JSON datasets.")
+    try:
+        display_out = out_dir.relative_to(ROOT)
+    except ValueError:
+        display_out = out_dir
+    print(f"Built static site in {display_out}: {html_count} HTML pages, {json_count} JSON datasets.")
 
     if args.check:
         errors = check_built_site(out_dir)

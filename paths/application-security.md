@@ -1,6 +1,6 @@
 # Application and product security
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Help engineering teams build software that is secure by design, and catch what slips through before customers do.
 

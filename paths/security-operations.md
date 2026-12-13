@@ -1,6 +1,6 @@
 # Security operations
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Watch an organisation's systems, spot attacks as they happen and start the response.
 

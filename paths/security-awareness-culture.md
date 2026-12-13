@@ -1,6 +1,6 @@
 # Security awareness, culture and human risk management
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Help people make safer decisions through role-specific cybersecurity learning, communication and measured improvement.
 

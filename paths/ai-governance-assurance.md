@@ -1,6 +1,6 @@
 # AI governance and assurance
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Make an organisation's use of AI accountable, compliant and auditable, without stopping it from getting the benefits.
 

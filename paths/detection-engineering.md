@@ -1,6 +1,6 @@
 # Detection engineering
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Build, test and maintain the rules and telemetry pipelines that turn raw logs into reliable alerts.
 

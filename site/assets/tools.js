@@ -139,11 +139,12 @@
 
         // Hydrate initial answers from URL query parameters if present
         const urlParams = new URLSearchParams(window.location.search);
+        const choiceButtonsArr = Array.from(choiceButtons);
         Object.keys(state).forEach(function (q) {
           const val = urlParams.get(q);
           if (!val) return;
-          const matchBtn = finderRoot.querySelector(
-            '.choice-btn[data-q="' + q + '"][data-val="' + val.replace(/"/g, "") + '"]'
+          const matchBtn = choiceButtonsArr.find(
+            (b) => b.getAttribute("data-q") === q && b.getAttribute("data-val") === val
           );
           if (matchBtn) {
             state[q] = val;
@@ -334,7 +335,9 @@
         }
         if (urlParams.get("level")) {
           const lvl = urlParams.get("level").toLowerCase();
-          const matchBtn = certsRoot.querySelector('.choice-btn[data-level="' + lvl + '"]');
+          const matchBtn = Array.from(levelBtns).find(
+            (b) => b.getAttribute("data-level") === lvl
+          );
           if (matchBtn) {
             activeLevel = lvl;
             levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === matchBtn)));

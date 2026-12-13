@@ -1,6 +1,6 @@
 # Security leadership
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Lead security teams and programmes, and eventually the whole function, by turning technical risk into business decisions.
 
