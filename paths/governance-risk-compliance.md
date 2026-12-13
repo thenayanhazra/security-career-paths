@@ -1,6 +1,6 @@
 # Governance, risk and compliance
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Turn standards, regulations and risk into decisions an organisation can make and evidence it can show.
 

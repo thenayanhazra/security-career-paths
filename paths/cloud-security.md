@@ -1,6 +1,6 @@
 # Cloud security
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Secure the platforms and workloads organisations run on AWS, Azure, Google Cloud and Kubernetes.
 

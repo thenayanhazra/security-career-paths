@@ -1,6 +1,6 @@
 # Threat intelligence
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Understand who is likely to attack, how they operate and what that means for the decisions an organisation has to make.
 

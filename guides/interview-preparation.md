@@ -38,8 +38,8 @@ Match your deeper study to the `Ready to apply` checklist on your target path pa
 - **Defend** ([SOC](../paths/security-operations.md), [detection engineering](../paths/detection-engineering.md), [vulnerability management](../paths/vulnerability-management.md), [DFIR](../paths/incident-response-forensics.md), [CTI](../paths/threat-intelligence.md)): reading Windows/Linux/cloud audit logs, MITRE ATT&CK tactics, writing and tuning Sigma/KQL/SPL detections, containment sequencing, prioritising CVEs by reachability and KEV/EPSS, and expressing analytical confidence.
 - **Attack and assess** ([offensive security](../paths/offensive-security.md), [vulnerability research](../paths/vulnerability-research.md)): web and API flaw classes (OWASP Top 10 / ASVS), Active Directory and cloud escalation paths, chaining findings into business impact, fuzzing and crash triage, and writing actionable remediation advice.
 - **Build** ([AppSec](../paths/application-security.md), [cloud security](../paths/cloud-security.md), [security engineering](../paths/security-engineering-architecture.md), [IAM](../paths/identity-access-management.md), [OT](../paths/ot-industrial-security.md), [hardware/IoT](../paths/hardware-iot-security.md)): structured threat modelling (STRIDE, trust boundaries), cloud IAM policy evaluation, IaC guardrails, CI/CD security without developer friction, safety-first OT controls and secure boot/firmware analysis.
-- **Govern** ([GRC](../paths/governance-risk-compliance.md), [privacy](../paths/privacy.md), [security awareness](../paths/security-awareness-culture.md), [AI governance](../paths/ai-governance-assurance.md)): testing design vs operating effectiveness of controls, framing risk acceptance for executives, GDPR/DPIA/NIS2/EU AI Act/ISO 27001/42001 obligations, and measuring real behaviour change.
-- **AI security** ([AI security engineering](../paths/ai-security-engineering.md), [AI red teaming](../paths/ai-red-teaming.md)): direct and indirect prompt injection, tool/agent permission boundaries, RAG access-control leakage, model/MCP supply chain risks and automated regression evaluations.
+- **Govern** ([GRC](../paths/governance-risk-compliance.md), [privacy](../paths/privacy.md), [security awareness](../paths/security-awareness-culture.md)): testing design vs operating effectiveness of controls, framing risk acceptance for executives, GDPR/DPIA/NIS2/ISO 27001 obligations, and measuring real behaviour change.
+- **AI security** ([AI security engineering](../paths/ai-security-engineering.md), [AI red teaming](../paths/ai-red-teaming.md), [AI governance](../paths/ai-governance-assurance.md)): direct and indirect prompt injection, tool/agent permission boundaries, RAG access-control leakage, model/MCP supply chain risks, EU AI Act/ISO/IEC 42001 governance, and automated regression evaluations.
 - **Leadership** ([security leadership](../paths/security-leadership.md)): 90-day risk-based roadmaps, budget and headcount trade-offs, incident governance, board reporting and cross-functional influence.
 
 ### 3. Prepare five concrete stories (STAR-T)
@@ -509,6 +509,8 @@ Test yourself out loud before reading the answers. Every strong response follows
 
 **Common failure points:** Proposing longer mandatory videos or harsher disciplinary penalties for clickers; treating phishing simulation click rate as the sole measure of security culture; ignoring broken process design.
 
+### AI security
+
 #### AI governance and assurance: Business teams are pasting customer and HR data into unapproved AI tools ("shadow AI"). How do you govern it against the EU AI Act and ISO/IEC 42001 without halting adoption?
 
 **Level:** Mid
@@ -522,8 +524,6 @@ Test yourself out loud before reading the answers. Every strong response follows
 - **Operationalise assurance:** Anchor policies, roles, vendor reviews and monitoring inside an AI management system (ISO/IEC 42001) and pair with technical DLP/redaction nudges at the browser or gateway.
 
 **Common failure points:** Recommending a total firewall block on all AI domains with no approved alternative; treating every AI use case with the same heavy committee review; ignoring HR/employment AI as a high-risk regulatory category.
-
-### AI security
 
 #### AI security engineering: An internal agent reads customer emails and has permission to issue refunds. Show how indirect prompt injection abuses it and redesign the workflow safely.
 

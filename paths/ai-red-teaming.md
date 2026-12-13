@@ -1,6 +1,6 @@
 # AI red teaming
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Find the ways AI models and agents can be made to fail, misbehave or be misused, before real adversaries do.
 

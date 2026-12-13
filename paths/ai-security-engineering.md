@@ -1,6 +1,6 @@
 # AI security engineering
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Secure applications and agents built on large language models and other AI systems, from design through to production.
 

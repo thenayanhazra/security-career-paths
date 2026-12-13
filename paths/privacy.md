@@ -1,6 +1,6 @@
 # Privacy
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Make sure personal data is collected, used and shared lawfully, fairly and securely, and that people's rights over it are respected.
 

@@ -1,6 +1,6 @@
 # Offensive security
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Test systems the way a real attacker would, with permission, and explain how to fix what you find.
 

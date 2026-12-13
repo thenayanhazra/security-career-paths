@@ -1,6 +1,6 @@
 # Identity and access management
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Decide who and what can access which systems, make that easy for the right people and impossible for the wrong ones, and prove it to auditors.
 

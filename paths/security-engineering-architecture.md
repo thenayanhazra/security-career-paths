@@ -1,6 +1,6 @@
 # Security engineering and architecture
 
-*Last reviewed: November 2026*
+*Last reviewed: December 2026*
 
 > Design, build and run the security controls everything else depends on, and make sure they fit together.
 
