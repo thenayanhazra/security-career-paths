@@ -5,5 +5,6 @@
 ^https://www\.splunk\.com/
 ^https://wiki\.wireshark\.org/
 ^https://www\.cyber\.gov\.au/
+^https://krebsonsecurity\.com/
 # Issue forms redirect to sign-in for anonymous requests
 ^https://github\.com/thenayanhazra/security-career-paths/issues/new
