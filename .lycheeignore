@@ -1,9 +1,12 @@
-# Sites that return 403 to automated link checkers even though the pages load
-# in a browser. Each one was checked by hand; recheck when reviewing pages.
+# Sites that return 403/503 to automated link checkers from CI IPs even though
+# the pages load in a browser. Each one was checked by hand; recheck when reviewing pages.
 ^https://www\.iso\.org/
 ^https://fidoalliance\.org/
 ^https://www\.splunk\.com/
 ^https://wiki\.wireshark\.org/
 ^https://www\.cyber\.gov\.au/
+^https://krebsonsecurity\.com/
+^https://www\.isc2\.org/
+^https://csrc\.nist\.gov/
 # Issue forms redirect to sign-in for anonymous requests
 ^https://github\.com/thenayanhazra/security-career-paths/issues/new
