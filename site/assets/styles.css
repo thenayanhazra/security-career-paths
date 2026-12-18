@@ -1987,6 +1987,203 @@ select:focus-visible {
   text-decoration: none;
 }
 
+/* Interactive 90-Day Study Plan Generator */
+.sp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 24px;
+  align-items: flex-end;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 18px;
+}
+
+.sp-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sp-control-path {
+  flex: 1 1 280px;
+  min-width: 240px;
+}
+
+.sp-control-path .filter-select {
+  width: 100%;
+}
+
+.sp-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.sp-action-btn {
+  padding: 6px 12px;
+  font-size: 0.82rem;
+}
+
+.sp-summary {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  margin-bottom: 22px;
+}
+
+.sp-summary-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.sp-summary-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.sp-summary h2 {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  margin: 0 0 6px;
+  color: var(--ink);
+}
+
+.sp-summary-desc {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+  max-width: 640px;
+}
+
+.sp-summary-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sp-phases {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sp-phase-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.sp-phase-head {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sp-week-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  margin-bottom: 8px;
+}
+
+.sp-phase-head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+
+.sp-phase-head p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+}
+
+.sp-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-task {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  transition: border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.sp-task:hover {
+  border-color: var(--accent);
+}
+
+.sp-task.is-done {
+  background: var(--surface-subtle);
+  opacity: 0.8;
+}
+
+.sp-task.is-done .sp-task-text {
+  text-decoration: line-through;
+  color: var(--ink-muted);
+}
+
+.sp-task-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+}
+
+.sp-task-checkbox {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sp-task-text {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.sp-task-text strong {
+  color: var(--ink);
+}
+
+.sp-task-text a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /* 404 page */
 .not-found-box {
   max-width: 620px;
@@ -2011,6 +2208,8 @@ select:focus-visible {
   .skip-link,
   .btn,
   .filter-bar,
+  .sp-controls,
+  .sp-summary-links,
   .qa-pills,
   .qa-progress-bar,
   .qa-chevron,
@@ -2038,7 +2237,8 @@ select:focus-visible {
   .table-wrap,
   .prose blockquote,
   .qa-card,
-  .qa-failure-group {
+  .qa-failure-group,
+  .sp-phase-card {
     break-inside: avoid;
     page-break-inside: avoid;
   }

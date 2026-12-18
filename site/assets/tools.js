@@ -973,4 +973,507 @@
         render(false);
       });
   }
+
+  /* =========================================================================
+     5. INTERACTIVE 90-DAY STUDY PLAN GENERATOR (study-plan.html)
+     ========================================================================= */
+  const spRoot = document.getElementById("study-plan-app");
+  if (spRoot) {
+    const STORAGE_KEY = "scp-study-plan-progress-v1";
+    const pathSelectEl = document.getElementById("sp-path");
+    const levelBtns = Array.from(spRoot.querySelectorAll("[data-sp-level]"));
+    const hourBtns = Array.from(spRoot.querySelectorAll("[data-sp-hours]"));
+    const progressTextEl = document.getElementById("sp-progress-text");
+    const progressFillEl = document.getElementById("sp-progress-fill");
+    const progressTrackEl = document.getElementById("sp-progress-track");
+    const summaryEl = document.getElementById("sp-summary");
+    const phasesEl = document.getElementById("sp-phases");
+    const copyMdBtn = document.getElementById("sp-copy-md");
+    const printBtn = document.getElementById("sp-print");
+    const resetBtn = document.getElementById("sp-reset");
+
+    const HOURS_META = {
+      "5": { label: "5 hrs/week", totalHours: "60 hours over 12 weeks", cadence: "Focused pace — 1 core topic or lab milestone per week." },
+      "10": { label: "10 hrs/week", totalHours: "120 hours over 12 weeks", cadence: "Balanced pace — 2–3 study sessions plus a weekly hands-on lab." },
+      "15": { label: "15+ hrs/week", totalHours: "180+ hours over 12 weeks", cadence: "Accelerated pace — full lab coverage plus documented portfolio write-ups." },
+    };
+
+    const spState = {
+      path: pathSelectEl ? pathSelectEl.value : "application-security",
+      level: "beginner",
+      hours: "10",
+    };
+
+    function loadCompletedMap() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCompletedMap(mapObj) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(mapObj));
+      } catch (e) {}
+    }
+
+    const completedMap = loadCompletedMap();
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(
+          function () { return true; },
+          function () { return false; }
+        );
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return Promise.resolve(Boolean(ok));
+      } catch (e) {
+        return Promise.resolve(false);
+      }
+    }
+
+    function formatMdLinks(item) {
+      if (!item || !item.links || !item.links.length) return item ? item.text : "";
+      const linkStr = item.links
+        .map(function (l) {
+          return "[" + l.label + "](" + l.url + ")";
+        })
+        .join(", ");
+      return item.text + " — Links: " + linkStr;
+    }
+
+    function buildPhases(plan, level, hours) {
+      const learn = plan.learn_resources || [];
+      const practise = plan.practice_tasks || [];
+      const skills = plan.skills || [];
+      const ready = plan.ready_milestones || [];
+      const certs = plan.certifications || { starting: [], building: [], advanced: [] };
+
+      const splitIdx = Math.max(2, Math.ceil(learn.length / 2));
+      const p1Learn = learn.slice(0, hours === "5" ? Math.min(2, splitIdx) : splitIdx);
+      const p2Learn = learn.slice(splitIdx, hours === "5" ? splitIdx + 2 : learn.length);
+      const p2Prac = hours === "5" ? practise.slice(0, 3) : practise;
+
+      const phase1Tasks = [];
+      if (level === "beginner") {
+        phase1Tasks.push({
+          id: "p1-foundations",
+          text: "Review networking, OS, scripting and cloud prerequisites in the Foundations guide.",
+          html:
+            'Review core IT and security prerequisites in the <a href="' +
+            esc(SITE_ROOT + "guides/foundations.html") +
+            '">Foundations guide</a> (networking, Linux/Windows, scripting and cloud basics).',
+          md: "Review core IT and security prerequisites in the Foundations guide (guides/foundations.html).",
+        });
+        const skillSlice = skills.slice(0, hours === "5" ? 2 : 3);
+        skillSlice.forEach(function (sk, idx) {
+          phase1Tasks.push({
+            id: "p1-skill-" + idx,
+            text: "Build core skill: " + sk.text,
+            html: "<strong>Core skill:</strong> " + sk.html,
+            md: "Core skill: " + formatMdLinks(sk),
+          });
+        });
+      } else {
+        phase1Tasks.push({
+          id: "p1-gap-audit",
+          text: "Audit your current experience against the " + plan.title + " guide and pick 3 priority skill gaps.",
+          html:
+            'Audit your current experience against the <a href="' +
+            esc(SITE_ROOT + plan.url) +
+            '">' +
+            esc(plan.title) +
+            " path guide</a> and write down your top 3 skill gaps.",
+          md: "Audit your current experience against the " + plan.title + " path guide and list your top 3 skill gaps.",
+        });
+        if (hours === "15" && skills.length) {
+          skills.slice(0, 2).forEach(function (sk, idx) {
+            phase1Tasks.push({
+              id: "p1-int-skill-" + idx,
+              text: "Deepen capability: " + sk.text,
+              html: "<strong>Deepen capability:</strong> " + sk.html,
+              md: "Deepen capability: " + formatMdLinks(sk),
+            });
+          });
+        }
+      }
+
+      p1Learn.forEach(function (item, idx) {
+        phase1Tasks.push({
+          id: "p1-learn-" + idx,
+          text: item.text,
+          html: "<strong>Study:</strong> " + item.html,
+          md: "Study: " + formatMdLinks(item),
+        });
+      });
+
+      const phase2Tasks = [];
+      p2Learn.forEach(function (item, idx) {
+        phase2Tasks.push({
+          id: "p2-learn-" + idx,
+          text: item.text,
+          html: "<strong>Deep-dive resource:</strong> " + item.html,
+          md: "Deep-dive resource: " + formatMdLinks(item),
+        });
+      });
+      p2Prac.forEach(function (item, idx) {
+        phase2Tasks.push({
+          id: "p2-prac-" + idx,
+          text: item.text,
+          html: "<strong>Hands-on lab:</strong> " + item.html,
+          md: "Hands-on lab: " + formatMdLinks(item),
+        });
+      });
+      if (hours === "15") {
+        phase2Tasks.push({
+          id: "p2-portfolio-doc",
+          text: "Publish 1–2 lab write-ups or repositories following the Portfolios & Take-Homes rubric.",
+          html:
+            'Publish 1–2 structured lab write-ups or code repositories following the <a href="' +
+            esc(SITE_ROOT + "guides/interviews-and-portfolios.html") +
+            '">Portfolios &amp; take-homes rubric</a>.',
+          md: "Publish 1-2 structured lab write-ups or repositories following guides/interviews-and-portfolios.html.",
+        });
+      }
+
+      const phase3Tasks = [];
+      ready.forEach(function (milestone, idx) {
+        phase3Tasks.push({
+          id: "p3-ready-" + idx,
+          text: milestone,
+          html: "<strong>Readiness check:</strong> " + esc(milestone),
+          md: "Readiness check: " + milestone,
+        });
+      });
+
+      const targetCerts =
+        level === "beginner"
+          ? (certs.starting || []).length
+            ? { label: "Starting", list: certs.starting }
+            : { label: "Building", list: certs.building || [] }
+          : (certs.building || []).length
+            ? { label: "Building", list: certs.building }
+            : { label: "Advanced", list: certs.advanced || [] };
+
+      if (targetCerts.list && targetCerts.list.length) {
+        const certNames = targetCerts.list.join("; ");
+        phase3Tasks.push({
+          id: "p3-cert",
+          text: "Evaluate " + targetCerts.label.toLowerCase() + " certification target: " + certNames,
+          html:
+            "<strong>Certification benchmark (" +
+            esc(targetCerts.label) +
+            "):</strong> Evaluate " +
+            esc(certNames) +
+            ' in the <a href="' +
+            esc(SITE_ROOT + "certifications.html?family=" + encodeURIComponent(plan.family)) +
+            '">Certifications Explorer</a>.',
+          md: "Certification benchmark (" + targetCerts.label + "): " + certNames,
+        });
+      } else {
+        phase3Tasks.push({
+          id: "p3-cert",
+          text: "Prioritise verifiable portfolio artefacts over certifications for this path.",
+          html:
+            '<strong>Signal over badges:</strong> Prioritise verifiable portfolio artefacts using <a href="' +
+            esc(SITE_ROOT + "guides/interviews-and-portfolios.html") +
+            '">Interviews and portfolios</a>.',
+          md: "Signal over badges: prioritise verifiable portfolio artefacts (guides/interviews-and-portfolios.html).",
+        });
+      }
+
+      phase3Tasks.push({
+        id: "p3-interview",
+        text: "Drill " + plan.family + " interview Q&As aloud and review common rejection points.",
+        html:
+          '<strong>Interview drills:</strong> Practise <a href="' +
+          esc(SITE_ROOT + plan.interview_url) +
+          '">' +
+          esc(plan.family) +
+          ' interview Q&amp;As</a> aloud and review <a href="' +
+          esc(SITE_ROOT + "guides/interview-preparation.html#points-of-failure-why-strong-candidates-get-rejected") +
+          '">common failure points</a>.',
+        md: "Interview drills: practise " + plan.family + " Q&As (" + plan.interview_url + ") and review common failure points.",
+      });
+
+      phase3Tasks.push({
+        id: "p3-live-roles",
+        text: "Benchmark your CV against live open roles matching " + plan.title + ".",
+        html:
+          '<strong>Market calibration:</strong> Compare your CV and portfolio against <a href="' +
+          esc(plan.job_search_url) +
+          '" target="_blank" rel="noopener noreferrer">live open ' +
+          esc(plan.title) +
+          " roles ↗</a> in AI Job Crawler.",
+        md: "Market calibration: review live open roles at " + plan.job_search_url,
+      });
+
+      return [
+        {
+          id: "phase-1",
+          weeks: "Weeks 1–4",
+          title: "Foundations & Core Mental Models",
+          desc:
+            level === "beginner"
+              ? "Build baseline concepts, vocabulary and mental models before touching complex tooling."
+              : "Close targeted knowledge gaps quickly and map your prior experience to this path.",
+          tasks: phase1Tasks,
+        },
+        {
+          id: "phase-2",
+          weeks: "Weeks 5–8",
+          title: "Core Skills & Hands-on Labs",
+          desc: "Move from reading to doing: complete practical labs, reproduce real scenarios and document what you build.",
+          tasks: phase2Tasks,
+        },
+        {
+          id: "phase-3",
+          weeks: "Weeks 9–12",
+          title: "Portfolio, Certifications & Interview Readiness",
+          desc: "Validate every readiness milestone, drill realistic interview questions and calibrate against live job postings.",
+          tasks: phase3Tasks,
+        },
+      ];
+    }
+
+    fetch(SITE_ROOT + "data/study-plans.json")
+      .then((r) => r.json())
+      .then(function (data) {
+        const plans = data.plans || [];
+        const bySlug = {};
+        plans.forEach(function (p) {
+          bySlug[p.slug] = p;
+        });
+
+        // Hydrate from URL params (?path=...&level=...&hours=...)
+        const urlParams = new URLSearchParams(window.location.search);
+        const qPath = urlParams.get("path");
+        if (qPath && bySlug[qPath]) {
+          spState.path = qPath;
+        } else if (plans.length && !bySlug[spState.path]) {
+          spState.path = plans[0].slug;
+        }
+        const qLevel = (urlParams.get("level") || "").toLowerCase();
+        if (qLevel === "beginner" || qLevel === "intermediate") {
+          spState.level = qLevel;
+        }
+        const qHours = urlParams.get("hours");
+        if (qHours === "5" || qHours === "10" || qHours === "15") {
+          spState.hours = qHours;
+        }
+
+        function syncControlUI() {
+          if (pathSelectEl) pathSelectEl.value = spState.path;
+          levelBtns.forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-sp-level") === spState.level));
+          });
+          hourBtns.forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b.getAttribute("data-sp-hours") === spState.hours));
+          });
+        }
+
+        let currentPhases = [];
+        let currentPlan = null;
+
+        function taskStorageKey(slug, taskId) {
+          return slug + "::" + taskId;
+        }
+
+        function updateProgressBar() {
+          if (!currentPlan) return;
+          let total = 0;
+          let done = 0;
+          currentPhases.forEach(function (ph) {
+            ph.tasks.forEach(function (t) {
+              total += 1;
+              if (completedMap[taskStorageKey(currentPlan.slug, t.id)]) done += 1;
+            });
+          });
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          if (progressTextEl) {
+            progressTextEl.textContent = done + " / " + total + " tasks completed (" + pct + "%)";
+          }
+          if (progressFillEl) progressFillEl.style.width = pct + "%";
+          if (progressTrackEl) progressTrackEl.setAttribute("aria-valuenow", String(pct));
+        }
+
+        function buildMarkdownExport() {
+          if (!currentPlan) return "";
+          const hMeta = HOURS_META[spState.hours] || HOURS_META["10"];
+          const lvlLabel = spState.level === "intermediate" ? "Intermediate" : "Beginner";
+          const lines = [
+            "# 90-Day Study Plan: " + currentPlan.title,
+            "",
+            "- **Family:** " + currentPlan.family,
+            "- **Starting level:** " + lvlLabel,
+            "- **Weekly commitment:** " + hMeta.label + " (" + hMeta.totalHours + ")",
+            "- **Path guide:** https://thenayanhazra.github.io/security-career-paths/" + currentPlan.url,
+            "- **Live open roles:** " + currentPlan.job_search_url,
+            "",
+          ];
+          currentPhases.forEach(function (ph) {
+            lines.push("## " + ph.weeks + " — " + ph.title);
+            lines.push("_" + ph.desc + "_");
+            lines.push("");
+            ph.tasks.forEach(function (t) {
+              const checked = completedMap[taskStorageKey(currentPlan.slug, t.id)] ? "x" : " ";
+              lines.push("- [" + checked + "] " + t.md);
+            });
+            lines.push("");
+          });
+          return lines.join("\n");
+        }
+
+        function render(syncUrl) {
+          currentPlan = bySlug[spState.path] || plans[0];
+          if (!currentPlan) return;
+
+          if (syncUrl) {
+            updateQueryParams({
+              path: spState.path,
+              level: spState.level,
+              hours: spState.hours,
+            });
+          }
+          syncControlUI();
+
+          const hMeta = HOURS_META[spState.hours] || HOURS_META["10"];
+          const lvlLabel = spState.level === "intermediate" ? "Intermediate" : "Beginner";
+          currentPhases = buildPhases(currentPlan, spState.level, spState.hours);
+
+          if (summaryEl) {
+            summaryEl.innerHTML =
+              '<div class="sp-summary-top">' +
+              "<div>" +
+              '<div class="sp-summary-badges">' +
+              '<span class="badge ' + familyClass(currentPlan.family) + '">' + esc(currentPlan.family) + "</span>" +
+              '<span class="meta-pill">' + esc(lvlLabel) + "</span>" +
+              '<span class="meta-pill">' + esc(hMeta.label) + " · " + esc(hMeta.totalHours) + "</span>" +
+              "</div>" +
+              "<h2>" + esc(currentPlan.title) + "</h2>" +
+              '<p class="sp-summary-desc">' + esc(currentPlan.one_line) + " " + esc(hMeta.cadence) + "</p>" +
+              "</div>" +
+              '<div class="sp-summary-links">' +
+              '<a class="btn btn-secondary" href="' + esc(SITE_ROOT + currentPlan.url) + '">Full path guide</a>' +
+              '<a class="btn btn-secondary" href="' + esc(SITE_ROOT + currentPlan.interview_url) + '">Interview Q&amp;As</a>' +
+              '<a class="btn btn-primary" href="' + esc(currentPlan.job_search_url) + '" target="_blank" rel="noopener noreferrer">See live open roles →</a>' +
+              "</div>" +
+              "</div>";
+          }
+
+          if (phasesEl) {
+            phasesEl.innerHTML = currentPhases
+              .map(function (ph) {
+                const itemsHtml = ph.tasks
+                  .map(function (t) {
+                    const key = taskStorageKey(currentPlan.slug, t.id);
+                    const isChecked = Boolean(completedMap[key]);
+                    const inputId = "sp-chk-" + esc(t.id);
+                    return (
+                      '<li class="sp-task' + (isChecked ? " is-done" : "") + '">' +
+                      '<label class="sp-task-label" for="' + inputId + '">' +
+                      '<input id="' + inputId + '" type="checkbox" class="sp-task-checkbox" data-task-id="' + esc(t.id) + '"' +
+                      (isChecked ? " checked" : "") +
+                      ">" +
+                      '<span class="sp-task-text">' + t.html + "</span>" +
+                      "</label>" +
+                      "</li>"
+                    );
+                  })
+                  .join("");
+
+                return (
+                  '<section class="sp-phase-card" aria-label="' + esc(ph.weeks + " " + ph.title) + '">' +
+                  '<div class="sp-phase-head">' +
+                  '<span class="sp-week-pill">' + esc(ph.weeks) + "</span>" +
+                  "<h3>" + esc(ph.title) + "</h3>" +
+                  "<p>" + esc(ph.desc) + "</p>" +
+                  "</div>" +
+                  '<ul class="sp-task-list">' + itemsHtml + "</ul>" +
+                  "</section>"
+                );
+              })
+              .join("");
+
+            phasesEl.querySelectorAll(".sp-task-checkbox").forEach(function (chk) {
+              chk.addEventListener("change", function () {
+                const tid = chk.getAttribute("data-task-id");
+                const key = taskStorageKey(currentPlan.slug, tid);
+                if (chk.checked) {
+                  completedMap[key] = true;
+                } else {
+                  delete completedMap[key];
+                }
+                saveCompletedMap(completedMap);
+                const li = chk.closest(".sp-task");
+                if (li) li.classList.toggle("is-done", chk.checked);
+                updateProgressBar();
+              });
+            });
+          }
+
+          updateProgressBar();
+        }
+
+        if (pathSelectEl) {
+          pathSelectEl.addEventListener("change", function () {
+            spState.path = pathSelectEl.value;
+            render(true);
+          });
+        }
+        levelBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            spState.level = btn.getAttribute("data-sp-level");
+            render(true);
+          });
+        });
+        hourBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            spState.hours = btn.getAttribute("data-sp-hours");
+            render(true);
+          });
+        });
+        if (copyMdBtn) {
+          copyMdBtn.addEventListener("click", function () {
+            copyText(buildMarkdownExport()).then(function (ok) {
+              copyMdBtn.textContent = ok ? "Copied ✓" : "Copy failed";
+              setTimeout(function () {
+                copyMdBtn.textContent = "Copy as Markdown";
+              }, 1800);
+            });
+          });
+        }
+        if (printBtn) {
+          printBtn.addEventListener("click", function () {
+            window.print();
+          });
+        }
+        if (resetBtn) {
+          resetBtn.addEventListener("click", function () {
+            if (!currentPlan) return;
+            const prefix = currentPlan.slug + "::";
+            Object.keys(completedMap).forEach(function (k) {
+              if (k.startsWith(prefix)) delete completedMap[k];
+            });
+            saveCompletedMap(completedMap);
+            render(false);
+          });
+        }
+
+        render(false);
+      });
+  }
 })();
