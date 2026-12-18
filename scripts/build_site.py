@@ -14,6 +14,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -22,6 +23,37 @@ import validate as validator  # noqa: E402
 REPO_URL = "https://github.com/thenayanhazra/security-career-paths"
 SITE_BASE_URL = "https://thenayanhazra.github.io/security-career-paths/"
 SITE_ROOT_PATH = "/security-career-paths/"
+JOB_CRAWLER_BASE_URL = "https://thenayanhazra.github.io/ai-job-crawler/"
+PATH_JOB_QUERIES: dict[str, str] = {
+    "ai-governance-assurance": "AI Governance",
+    "ai-red-teaming": "AI Red Team",
+    "ai-security-engineering": "AI Security",
+    "application-security": "AppSec",
+    "cloud-security": "Cloud Security",
+    "detection-engineering": "Detection Engineer",
+    "governance-risk-compliance": "GRC",
+    "hardware-iot-security": "Hardware Security",
+    "identity-access-management": "IAM",
+    "incident-response-forensics": "Incident Response",
+    "offensive-security": "Penetration Tester",
+    "ot-industrial-security": "OT Security",
+    "privacy": "Privacy",
+    "security-awareness-culture": "Security Awareness",
+    "security-engineering-architecture": "Security Architect",
+    "security-leadership": "CISO",
+    "security-operations": "SOC Analyst",
+    "threat-intelligence": "Threat Intelligence",
+    "vulnerability-management": "Vulnerability Management",
+    "vulnerability-research": "Vulnerability Research",
+}
+
+
+def job_crawler_url_for(slug: str, fallback_title: str = "") -> str:
+    """Return the deep-linked ai-job-crawler URL pre-filtered for a career path."""
+    query = PATH_JOB_QUERIES.get(slug) or fallback_title or slug.replace("-", " ")
+    return f"{JOB_CRAWLER_BASE_URL}?{urlencode({'q': query})}"
+
+
 FAMILY_ORDER = [
     "Defend",
     "Attack and assess",
@@ -635,6 +667,46 @@ def parse_interviews_data(interview_text: str) -> dict:
     }
 
 
+def extract_root_bullet_items(section_md: str, source_rel: Path) -> list[dict]:
+    """Extract Markdown '- ' bullets as plain text, root-relative HTML, and structured links."""
+    root_rel = Path("study-plan.md")
+
+    def _to_root_md(md_fragment: str) -> str:
+        def _fix_md_link(m: re.Match[str]) -> str:
+            label, href = m.group(1), m.group(2).strip()
+            if re.match(r"^(https?://|mailto:|#)", href):
+                return m.group(0)
+            path_part, sep, anchor = href.partition("#")
+            resolved = (ROOT / source_rel.parent / path_part).resolve()
+            try:
+                rel_from_root = resolved.relative_to(ROOT).as_posix()
+            except ValueError:
+                return m.group(0)
+            return f"[{label}]({rel_from_root}{sep}{anchor})"
+
+        return re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", _fix_md_link, md_fragment)
+
+    items: list[dict] = []
+    for raw_line in section_md.splitlines():
+        stripped = raw_line.strip()
+        if not stripped.startswith("- "):
+            continue
+        body_md = stripped[2:].strip()
+        norm_md = _to_root_md(body_md)
+        links: list[dict[str, str]] = []
+        for label, href in re.findall(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", norm_md):
+            target = rewrite_link_target(href.strip(), root_rel)
+            links.append({"label": strip_md_inline(label), "url": target})
+        items.append(
+            {
+                "text": strip_md_inline(body_md),
+                "html": render_inline(norm_md, root_rel),
+                "links": links,
+            }
+        )
+    return items
+
+
 def render_shell(
     *,
     title: str,
@@ -650,6 +722,7 @@ def render_shell(
     nav_items = [
         ("home", "Overview", f"{site_root}index.html"),
         ("finder", "Path Finder", f"{site_root}finder.html"),
+        ("study-plan", "Study Plan", f"{site_root}study-plan.html"),
         ("certifications", "Certifications", f"{site_root}certifications.html"),
         ("map", "Transition Map", f"{site_root}map.html"),
         ("interviews", "Interview Prep", f"{site_root}interviews.html"),
@@ -760,6 +833,7 @@ def render_shell(
       <div>Security Career Paths · CC BY 4.0 · Mapped to NICE v2.2.0 &amp; ENISA ECSF</div>
       <div class="footer-links">
         <a href="{site_root}finder.html">Path Finder</a>
+        <a href="{site_root}study-plan.html">90-Day Study Plan</a>
         <a href="{site_root}certifications.html">Certifications</a>
         <a href="{site_root}map.html">Transition Map</a>
         <a href="{site_root}interviews.html">Interview Prep</a>
@@ -802,6 +876,7 @@ def build_sidebar_html(
         '<ul class="sidebar-list">'
         f'<li><a href="{site_root}index.html">Overview</a></li>'
         f'<li><a href="{site_root}finder.html">Path Finder</a></li>'
+        f'<li><a href="{site_root}study-plan.html">90-Day Study Plan</a></li>'
         f'<li><a href="{site_root}certifications.html">Certifications Explorer</a></li>'
         f'<li><a href="{site_root}map.html">Career Transition Map</a></li>'
         f'<li><a href="{site_root}interviews.html">Interview Prep</a></li>'
@@ -875,11 +950,13 @@ def build_site(out_dir: Path) -> None:
     # 1. Parse all paths into structured metadata
     paths_data: list[dict] = []
     paths_by_slug: dict[str, dict] = {}
+    study_inputs_by_slug: dict[str, dict] = {}
     search_index: list[dict] = []
 
     for rp in readme_paths:
         slug = rp["slug"]
-        md_path = ROOT / "paths" / f"{slug}.md"
+        rel_md = Path("paths") / f"{slug}.md"
+        md_path = ROOT / rel_md
         text = md_path.read_text(encoding="utf-8")
         h1_m = re.match(r"^#\s+(.+)$", text, flags=re.M)
         title = h1_m.group(1).strip() if h1_m else rp["readme_title"]
@@ -910,6 +987,10 @@ def build_site(out_dir: Path) -> None:
             if line.strip().startswith("- ")
         ]
 
+        skills_items = extract_root_bullet_items(sections.get("Skills that matter", ""), rel_md)
+        learn_items = extract_root_bullet_items(sections.get("Learn for free", ""), rel_md)
+        practise_items = extract_root_bullet_items(sections.get("Practise", ""), rel_md)
+
         coding_key, coding_label = coding_map.get(slug, ("occasionally", "Occasionally"))
         entry_lower = rp["typical_entry"].lower()
         entry_accessible = any(
@@ -922,6 +1003,10 @@ def build_site(out_dir: Path) -> None:
                 "learning design",
             )
         )
+
+        job_query = PATH_JOB_QUERIES.get(slug, title)
+        job_url = job_crawler_url_for(slug, title)
+        fam_slug = validator.github_slug(rp["family"])
 
         record = {
             "slug": slug,
@@ -939,10 +1024,29 @@ def build_site(out_dir: Path) -> None:
             "neighbours": neighbours,
             "trade_offs": trade_offs,
             "ready_to_apply": ready_to_apply,
+            "job_search_query": job_query,
+            "job_search_url": job_url,
             "url": f"paths/{slug}.html",
         }
         paths_data.append(record)
         paths_by_slug[slug] = record
+        study_inputs_by_slug[slug] = {
+            "slug": slug,
+            "title": title,
+            "family": rp["family"],
+            "family_slug": fam_slug,
+            "one_line": rp["one_line"],
+            "typical_entry": rp["typical_entry"],
+            "coding_label": coding_label,
+            "url": f"paths/{slug}.html",
+            "interview_url": f"interviews.html?category={fam_slug}",
+            "job_search_query": job_query,
+            "job_search_url": job_url,
+            "skills": skills_items,
+            "learn_resources": learn_items,
+            "practice_tasks": practise_items,
+            "ready_milestones": ready_to_apply,
+        }
 
         search_index.append(
             {
@@ -1016,6 +1120,24 @@ def build_site(out_dir: Path) -> None:
     transitions_data = parse_transitions_data(moving_text)
     interviews_data = parse_interviews_data(interviews_text)
 
+    # Build structured 90-day study plans dataset from extracted path sections + certifications
+    certs_by_path: dict[str, dict[str, list[str]]] = {}
+    for entry in certs_data.get("entries", []):
+        pslug = entry.get("path_slug", "")
+        lvl = entry.get("level", "").lower()
+        if pslug and lvl in {"starting", "building", "advanced"}:
+            certs_by_path.setdefault(pslug, {"starting": [], "building": [], "advanced": []})
+            certs_by_path[pslug][lvl].append(entry["name"])
+
+    study_plans_data: dict[str, list[dict]] = {"plans": []}
+    for p in paths_data:
+        pslug = p["slug"]
+        plan_rec = dict(study_inputs_by_slug[pslug])
+        plan_rec["certifications"] = certs_by_path.get(
+            pslug, {"starting": [], "building": [], "advanced": []}
+        )
+        study_plans_data["plans"].append(plan_rec)
+
     # Add individual Interview Prep Q&As to search index with direct anchors
     for q in interviews_data["questions"]:
         search_index.append(
@@ -1044,6 +1166,9 @@ def build_site(out_dir: Path) -> None:
     )
     (out_dir / "data" / "interviews.json").write_text(
         json.dumps(interviews_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (out_dir / "data" / "study-plans.json").write_text(
+        json.dumps(study_plans_data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     (out_dir / "data" / "search-index.json").write_text(
         json.dumps(search_index, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -1082,11 +1207,13 @@ def build_site(out_dir: Path) -> None:
         interview_cta = (
             '<div class="path-interview-cta">'
             "<div>"
-            f'<div class="qa-block-label">Interview practice · {html.escape(p["family"])}</div>'
-            f'<p>Test yourself on {html.escape(p["family"])} interview scenarios, model answers and common rejection traps.</p>'
+            f'<div class="qa-block-label">Next steps · {html.escape(p["family"])}</div>'
+            f'<p>Test yourself on {html.escape(p["family"])} interview scenarios, build a 90-day study schedule, or browse live open roles matching this path.</p>'
             "</div>"
             '<div class="path-interview-cta-actions">'
             f'<a class="btn btn-primary" href="../interviews.html?category={html.escape(fam_slug, quote=True)}">Practise {html.escape(p["family"])} Q&amp;As →</a>'
+            f'<a class="btn btn-secondary" href="{html.escape(p["job_search_url"], quote=True)}" target="_blank" rel="noopener noreferrer">See live open roles →</a>'
+            f'<a class="btn btn-secondary" href="../study-plan.html?path={html.escape(p["slug"], quote=True)}">90-Day Study Plan</a>'
             '<a class="btn btn-secondary" href="../guides/interview-preparation.html">Prep plan &amp; failure points</a>'
             "</div>"
             "</div>"
@@ -1277,6 +1404,14 @@ def build_site(out_dir: Path) -> None:
               <p>Answer five quick questions about how you like to work, coding appetite, hours and background to rank matching paths.</p>
             </div>
             <span class="tool-cta">Open Path Finder →</span>
+          </a>
+          <a class="tool-card" href="study-plan.html">
+            <div>
+              <div class="tool-kicker">12-week roadmap</div>
+              <h3>90-Day Study Plan</h3>
+              <p>Pick any of the {len(paths_data)} paths, your starting level and weekly hours to generate a tracked 12-week study and lab checklist.</p>
+            </div>
+            <span class="tool-cta">Build your study plan →</span>
           </a>
           <a class="tool-card" href="certifications.html">
             <div>
@@ -1616,6 +1751,83 @@ def build_site(out_dir: Path) -> None:
         encoding="utf-8",
     )
 
+    # 9b. Render Interactive 90-Day Study Plan Generator (study-plan.html)
+    sp_optgroups: list[str] = []
+    for fam in FAMILY_ORDER:
+        fam_paths = [p for p in paths_data if p["family"] == fam]
+        if not fam_paths:
+            continue
+        opts = "".join(
+            f'<option value="{html.escape(p["slug"], quote=True)}">{html.escape(p["title"])}</option>'
+            for p in fam_paths
+        )
+        sp_optgroups.append(f'<optgroup label="{html.escape(fam, quote=True)}">{opts}</optgroup>')
+
+    study_plan_body = f"""
+    <div class="page-shell">
+      <div class="tool-header">
+        <p class="hero-eyebrow">Interactive 12-week roadmap</p>
+        <h1>90-Day Study Plan</h1>
+        <p>Select any of the {len(paths_data)} career paths, your starting level and weekly hours to build a structured 12-week roadmap populated directly from each path&rsquo;s free learning resources, hands-on labs, certifications and readiness milestones.</p>
+      </div>
+
+      <div id="study-plan-app">
+        <div class="sp-controls" aria-label="Study plan options">
+          <div class="sp-control-group sp-control-path">
+            <label class="sp-label" for="sp-path">Career path</label>
+            <select id="sp-path" class="filter-select" aria-label="Select career path">
+              {"".join(sp_optgroups)}
+            </select>
+          </div>
+          <div class="sp-control-group">
+            <span class="sp-label">Starting level</span>
+            <div class="filter-pills" role="group" aria-label="Starting level">
+              <button type="button" class="choice-btn" data-sp-level="beginner" aria-pressed="true">Beginner</button>
+              <button type="button" class="choice-btn" data-sp-level="intermediate" aria-pressed="false">Intermediate</button>
+            </div>
+          </div>
+          <div class="sp-control-group">
+            <span class="sp-label">Weekly commitment</span>
+            <div class="filter-pills" role="group" aria-label="Weekly commitment">
+              <button type="button" class="choice-btn" data-sp-hours="5" aria-pressed="false">5 hrs/week</button>
+              <button type="button" class="choice-btn" data-sp-hours="10" aria-pressed="true">10 hrs/week</button>
+              <button type="button" class="choice-btn" data-sp-hours="15" aria-pressed="false">15+ hrs/week</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="qa-progress-bar sp-progress-bar" aria-label="Study plan progress">
+          <div class="qa-progress-meta">
+            <span id="sp-progress-text">0 / 0 tasks completed (0%)</span>
+            <div class="qa-progress-controls">
+              <button id="sp-copy-md" type="button" class="btn btn-secondary sp-action-btn">Copy as Markdown</button>
+              <button id="sp-print" type="button" class="btn btn-secondary sp-action-btn">Print</button>
+              <button id="sp-reset" type="button" class="qa-text-btn">Reset progress</button>
+            </div>
+          </div>
+          <div id="sp-progress-track" class="qa-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="sp-progress-fill" class="qa-progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div id="sp-summary" class="sp-summary"></div>
+        <div id="sp-phases" class="sp-phases" aria-live="polite"></div>
+      </div>
+    </div>
+    """
+    (out_dir / "study-plan.html").write_text(
+        render_shell(
+            title="90-Day Study Plan",
+            description=f"Interactive 12-week (90-day) cybersecurity study plan generator across all {len(paths_data)} career paths with progress tracking, free resources, labs and Markdown export.",
+            site_root="./",
+            active_nav="study-plan",
+            body_html=study_plan_body,
+            canonical_path="study-plan.html",
+            include_tools_js=True,
+        ),
+        encoding="utf-8",
+    )
+
     # 10. Render branded 404.html for GitHub Pages (root-absolute links so nested 404s load cleanly)
     not_found_body = f"""
     <div class="page-shell">
@@ -1649,6 +1861,7 @@ def build_site(out_dir: Path) -> None:
     sitemap_paths = [
         "",
         "finder.html",
+        "study-plan.html",
         "certifications.html",
         "map.html",
         "interviews.html",
@@ -1676,7 +1889,15 @@ def check_built_site(out_dir: Path) -> list[str]:
     """Verify generated HTML links, anchors, SEO files, CSS variables, and structured JSON completeness."""
     errors: list[str] = []
 
-    for req_file in ("404.html", "sitemap.xml", "robots.txt", "interviews.html", "assets/favicon.svg", "assets/og-card.jpg"):
+    for req_file in (
+        "404.html",
+        "sitemap.xml",
+        "robots.txt",
+        "interviews.html",
+        "study-plan.html",
+        "assets/favicon.svg",
+        "assets/og-card.jpg",
+    ):
         if not (out_dir / req_file).exists():
             errors.append(f"Missing required site asset/file: {req_file}")
 
@@ -1705,7 +1926,15 @@ def check_built_site(out_dir: Path) -> list[str]:
         for missing_var in sorted(used_vars - defined_vars):
             errors.append(f"assets/styles.css: undefined CSS custom property '{missing_var}'")
 
-    for json_name in ("paths.json", "guides.json", "certifications.json", "transitions.json", "interviews.json", "search-index.json"):
+    for json_name in (
+        "paths.json",
+        "guides.json",
+        "certifications.json",
+        "transitions.json",
+        "interviews.json",
+        "study-plans.json",
+        "search-index.json",
+    ):
         jp = out_dir / "data" / json_name
         if not jp.exists():
             errors.append(f"Missing generated data file: {jp}")
@@ -1738,11 +1967,19 @@ def check_built_site(out_dir: Path) -> list[str]:
         if not idata.get("failure_groups"):
             errors.append("data/interviews.json: missing failure_groups")
 
-    # Verify structured metadata completeness so new paths cannot silently break interactive tools
+    # Verify structured metadata completeness & live job-crawler links for all 20 paths
     paths_json = out_dir / "data" / "paths.json"
+    valid_path_slugs: set[str] = set()
     if paths_json.exists():
-        for p in json.loads(paths_json.read_text(encoding="utf-8")):
+        paths_list = json.loads(paths_json.read_text(encoding="utf-8"))
+        for p in paths_list:
             slug = p.get("slug", "<unknown>")
+            valid_path_slugs.add(slug)
+            if slug not in PATH_JOB_QUERIES:
+                errors.append(f"scripts/build_site.py: '{slug}' missing from PATH_JOB_QUERIES mapping")
+            job_url = p.get("job_search_url", "")
+            if not job_url.startswith(f"{JOB_CRAWLER_BASE_URL}?q="):
+                errors.append(f"data/paths.json: '{slug}' missing valid ai-job-crawler deep link")
             if not p.get("work_styles"):
                 errors.append(f"data/paths.json: '{slug}' has empty work_styles (check choosing-a-path.md mapping)")
             if not p.get("coding_level"):
@@ -1755,6 +1992,34 @@ def check_built_site(out_dir: Path) -> list[str]:
                 errors.append(f"data/paths.json: '{slug}' has fewer than 3 trade_offs")
             if len(p.get("ready_to_apply") or []) < 3:
                 errors.append(f"data/paths.json: '{slug}' has fewer than 3 ready_to_apply items")
+
+            path_html_file = out_dir / "paths" / f"{slug}.html"
+            if path_html_file.exists():
+                phtml = path_html_file.read_text(encoding="utf-8")
+                if f'href="{JOB_CRAWLER_BASE_URL}?q=' not in phtml:
+                    errors.append(
+                        f"paths/{slug}.html: missing live job-crawler deep link ('{JOB_CRAWLER_BASE_URL}?q=...')"
+                    )
+
+    # Verify study-plans.json completeness across all paths
+    study_plans_json = out_dir / "data" / "study-plans.json"
+    if study_plans_json.exists():
+        sp_data = json.loads(study_plans_json.read_text(encoding="utf-8"))
+        plans = sp_data.get("plans", [])
+        if len(plans) != len(valid_path_slugs):
+            errors.append(
+                f"data/study-plans.json: expected {len(valid_path_slugs)} plans, found {len(plans)}"
+            )
+        for plan in plans:
+            pslug = plan.get("slug", "<unknown>")
+            if not plan.get("learn_resources"):
+                errors.append(f"data/study-plans.json: '{pslug}' has empty learn_resources")
+            if not plan.get("practice_tasks"):
+                errors.append(f"data/study-plans.json: '{pslug}' has empty practice_tasks")
+            if not plan.get("ready_milestones"):
+                errors.append(f"data/study-plans.json: '{pslug}' has empty ready_milestones")
+            if not str(plan.get("job_search_url", "")).startswith(f"{JOB_CRAWLER_BASE_URL}?q="):
+                errors.append(f"data/study-plans.json: '{pslug}' missing valid job_search_url")
 
     # Verify certifications.json has no placeholder/prose rows
     certs_json = out_dir / "data" / "certifications.json"
@@ -1802,6 +2067,12 @@ def check_built_site(out_dir: Path) -> list[str]:
                 if cat_match and cat_match.group(1) not in valid_interview_categories:
                     errors.append(
                         f"{hf.relative_to(out_dir)}: unknown interviews.html category '{cat_match.group(1)}' in '{href}'"
+                    )
+            if target.name == "study-plan.html" and query_part and valid_path_slugs:
+                path_match = re.search(r"(?:^|&)path=([^&]+)", query_part)
+                if path_match and path_match.group(1) not in valid_path_slugs:
+                    errors.append(
+                        f"{hf.relative_to(out_dir)}: unknown study-plan.html path '{path_match.group(1)}' in '{href}'"
                     )
 
     # Verify all search-index URLs and anchors resolve inside built HTML files
