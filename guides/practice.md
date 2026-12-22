@@ -11,7 +11,7 @@ Hands-on practice is what turns knowledge into skill, and what gives you somethi
 | [TryHackMe](https://tryhackme.com/) | Guided rooms for beginners across both attack and defence | Free tier; paid subscription |
 | [Hack The Box](https://www.hackthebox.com/) | Realistic machines and challenges, from easy to very hard | Free tier; paid subscription |
 | [Hack The Box Academy](https://academy.hackthebox.com/) | Structured modules with theory and labs | Free and paid modules |
-| [picoCTF](https://picoctf.org/) | Capture-the-flag challenges designed for learners | Free |
+| [CyLab Security Academy (formerly picoCTF)](https://cylabacademy.org/) | Capture-the-flag challenges designed for learners | Free |
 | [OverTheWire](https://overthewire.org/wargames/) | Linux, web and binary wargames that teach fundamentals | Free |
 
 ## Defence
