@@ -8,5 +8,6 @@
 ^https://krebsonsecurity\.com/
 ^https://www\.isc2\.org/
 ^https://csrc\.nist\.gov/
+^https://ico\.org\.uk/
 # Issue forms redirect to sign-in for anonymous requests
 ^https://github\.com/thenayanhazra/security-career-paths/issues/new
