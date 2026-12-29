@@ -11,5 +11,6 @@
 ^https://ico\.org\.uk/
 ^https://www\.gov\.br/
 ^https://www\.priv\.gc\.ca/
+^https://genai\.owasp\.org/
 # Issue forms redirect to sign-in for anonymous requests
 ^https://github\.com/thenayanhazra/security-career-paths/issues/new
